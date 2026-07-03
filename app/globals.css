@@ -6,6 +6,22 @@
 }
 
 @theme inline {
+  --color-navy: #0b1f33;
+  --color-primary: #062b4f;
+  --color-blue: #2f80ed;
+  --color-white: #ffffff;
+  --color-paleblue: #f5fbff;
+  --color-babyblue: #eaf6ff;
+  --color-lightblue: #cfe8ff;
+  --color-gray: #64748b;
+
+  /* dark-mode surfaces */
+  --color-darkbg: #08182a; /* page background */
+  --color-darkcard: #0e2741; /* slightly lighter cards/sections */
+  --color-darkborder: #17304a; /* borders/dividers on dark */
+  --color-textlight: #eaf4ff; /* main text on dark */
+  --color-textdim: #8aa1b8; /* muted/secondary text on dark */
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
