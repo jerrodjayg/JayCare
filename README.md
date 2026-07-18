@@ -1,36 +1,102 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# JayCare
 
-## Getting Started
+JayCare is an AI-powered **post-visit care platform** for healthcare providers.
+It works alongside an existing EHR (not a replacement) to turn clinical
+documentation into patient-friendly visit summaries and provide a safe,
+grounded AI assistant for follow-up questions. Providers always retain final
+approval over anything sent to patients.
 
-First, run the development server:
+> ⚠️ Handles healthcare-related information. Treat all patient data as highly
+> sensitive. See [`SECURITY_GUIDELINES.md`](./SECURITY_GUIDELINES.md) and
+> [`CLAUDE.md`](./CLAUDE.md) before contributing.
+
+## Tech stack
+
+- **Next.js 16** (App Router) + **React 19** + **TypeScript**
+- **Supabase** (`@supabase/ssr`) — Postgres, Auth, Row Level Security
+- Custom CSS design-token system in `app/globals.css` (light/dark themes).
+  Tailwind v4 is installed but not currently in use.
+
+> This project runs a non-standard Next.js version with breaking changes from
+> what's in most training data (e.g. Middleware is renamed to **Proxy**, request
+> APIs like `cookies()` are async-only). Read `node_modules/next/dist/docs/`
+> before writing App Router code — see [`AGENTS.md`](./AGENTS.md).
+
+## Current state
+
+- **Marketing landing page** at `/` (`app/page.tsx`).
+- **Auth foundation (Sprint 1):** email/password sign-up, login, logout, and
+  session persistence via Supabase Auth.
+  - `/login`, `/create-account` — temporary functional auth pages.
+  - `/provider/dashboard` — protected provider route.
+- **Protected routes** enforced in two layers: an optimistic redirect in the
+  Proxy plus an authoritative server-side check in the page (via the DAL).
+
+Auth logic is intentionally kept separate from the UI (Server Actions + a Data
+Access Layer) so the designer can replace the temporary screens later.
+
+Still to come: EHR visit import, AI summary generation, patient view, and the
+RAG-grounded follow-up assistant.
+
+## Getting started
+
+```bash
+npm install
+```
+
+Create a `.env.local` from the template and fill in your Supabase project values
+(Supabase Dashboard → Project Settings → API):
+
+```bash
+cp .env.example .env.local
+```
+
+```
+NEXT_PUBLIC_SUPABASE_URL=...
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=...
+```
+
+Both are the client-safe **publishable** credentials. The Supabase **secret /
+service-role** key must never be used in the frontend or placed in a
+`NEXT_PUBLIC_` variable. `.env.local` is gitignored — never commit real secrets.
+
+Then run the dev server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `npm run dev` — start the development server (Turbopack)
+- `npm run build` — production build
+- `npm run start` — serve the production build
+- `npm run lint` — run ESLint
 
-## Learn More
+## Project structure
 
-To learn more about Next.js, take a look at the following resources:
+```
+app/
+  auth/actions.ts              # Server Actions: sign in / sign up / sign out
+  login/, create-account/      # temporary auth pages
+  provider/dashboard/          # protected provider route
+  layout.tsx, page.tsx         # root layout + landing page
+  globals.css                  # global styles + design tokens
+components/auth/AuthForm.tsx   # presentational auth form
+utils/supabase/                # client / server / proxy (session) / dal (auth checks)
+proxy.ts                       # Next.js Proxy (Middleware equivalent)
+docs/                          # engineering context & architecture docs
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Documentation
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [`docs/JayCare_Engineering_Context.md`](./docs/JayCare_Engineering_Context.md)
+  — product overview, user flows, tech stack, RAG pipeline, sprint scope.
+- [`docs/Frontend_Architecture.md`](./docs/Frontend_Architecture.md) — folder
+  structure, auth data flow, and design decisions.
+- [`SECURITY_GUIDELINES.md`](./SECURITY_GUIDELINES.md) — secrets handling, auth
+  security, and login-abuse prevention.
+- [`CLAUDE.md`](./CLAUDE.md) / [`AGENTS.md`](./AGENTS.md) — engineering operating
+  rules and framework-version notes.
