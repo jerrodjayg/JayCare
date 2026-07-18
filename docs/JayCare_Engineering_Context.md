@@ -1,0 +1,220 @@
+# JayCare Engineering Context
+
+# Overview
+
+JayCare is an AI-powered post-visit care platform for healthcare
+providers.
+
+The product integrates alongside an existing Electronic Health Record
+(EHR) rather than replacing it.
+
+The goal is to help patients understand what happened during their visit
+by transforming clinical documentation into patient-friendly summaries
+and providing a safe AI assistant for follow-up questions.
+
+JayCare is **not** another patient portal. Existing systems such as
+MyChart continue to handle appointments, billing, prescriptions, and
+record storage. JayCare focuses on the experience after the visit.
+
+------------------------------------------------------------------------
+
+# Primary User Flow
+
+## Provider
+
+1.  Log in
+2.  Import a patient visit (mock EHR for V1)
+3.  Generate an AI summary
+4.  Review and edit the summary
+5.  Approve and send to the patient
+
+## Patient
+
+1.  Receive secure access
+2.  View visit summary
+3.  View medications and important test results
+4.  Ask follow-up questions
+5.  Questions requiring clinical judgment are flagged for provider
+    review
+
+------------------------------------------------------------------------
+
+# Core Product Philosophy
+
+-   AI augments providers, it does not replace them.
+-   Every AI response must be grounded using retrieved visit information
+    and provider knowledge.
+-   Providers always retain final approval over patient-facing content.
+-   Escalate uncertain or clinically sensitive questions to providers.
+
+------------------------------------------------------------------------
+
+# Technology Stack
+
+## Frontend
+
+-   Next.js (App Router)
+-   React
+-   TypeScript
+-   Tailwind CSS
+
+Responsibilities: - Responsive UI - Provider dashboard - Patient
+dashboard - Authentication pages - Onboarding - API communication
+
+------------------------------------------------------------------------
+
+## Backend
+
+-   Supabase
+
+Used for: - PostgreSQL database - Authentication - Row Level Security -
+Storage - Realtime (future)
+
+------------------------------------------------------------------------
+
+## Authentication
+
+Supabase Auth handles:
+
+-   Create account
+-   Login
+-   Logout
+-   Secure sessions
+-   Password hashing
+-   Session persistence
+
+Temporary pages for Sprint 1:
+
+-   /create-account
+-   /login
+-   /provider/dashboard
+
+The authentication logic should remain separate from page styling so the
+designer can replace the UI later.
+
+------------------------------------------------------------------------
+
+# AI Stack
+
+## LLM
+
+Claude
+
+Responsibilities:
+
+-   Patient summary generation
+-   Patient follow-up assistant
+-   Grounded answers only
+
+Claude should never answer without retrieved context.
+
+------------------------------------------------------------------------
+
+# Retrieval Augmented Generation (RAG)
+
+Two retrieval sources are combined before every AI request.
+
+## Visit Context
+
+-   Visit notes
+-   Diagnoses
+-   Medications
+-   Test results
+-   Imaging
+-   Follow-up instructions
+-   Discharge information
+
+## Provider Knowledge
+
+-   Clinic policies
+-   Educational material
+-   Medication guidance
+-   Care instructions
+-   Internal documentation
+
+Pipeline:
+
+User Question
+
+↓
+
+Retrieve Visit Context
+
+-   
+
+Retrieve Provider Knowledge
+
+↓
+
+Claude
+
+↓
+
+Grounded Response
+
+------------------------------------------------------------------------
+
+# Sprint 1 Responsibilities
+
+## Backend Lead
+
+-   Database schema
+-   API endpoints
+-   Summary generation
+-   Chat endpoint
+-   RAG
+-   Provider knowledge ingestion
+-   Security
+
+## Frontend Engineer
+
+-   Temporary authentication pages
+-   Supabase authentication
+-   Protected routes
+-   Application routing
+-   Frontend architecture
+-   Replace temporary pages with designer UI
+
+## Designer
+
+-   Landing page
+-   Color palette
+-   Design system
+-   Onboarding flow
+-   Login/create account UI
+-   Dashboard screens
+
+## Outreach Lead
+
+-   Prospect list
+-   Demo outreach
+-   Discovery calls
+-   Feedback tracking
+
+------------------------------------------------------------------------
+
+# Coding Standards
+
+-   Keep components modular.
+-   Separate business logic from UI.
+-   Prefer reusable components.
+-   Do not hardcode API responses.
+-   Use environment variables for secrets.
+-   Keep authentication independent of presentation.
+
+------------------------------------------------------------------------
+
+# Current Goal
+
+Deliver an end-to-end demo where:
+
+-   Provider logs in
+-   Imports a visit
+-   Generates an AI summary
+-   Approves the summary
+-   Patient views the summary
+-   Patient chats with JayCare
+-   Questions requiring provider review are flagged
+
+The objective is to demonstrate the complete workflow, not a
+production-ready healthcare platform.
