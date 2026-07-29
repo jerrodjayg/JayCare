@@ -299,7 +299,7 @@ img {
   top: 0;
   z-index: 100;
   background: var(--canvas);
-  height: 64px;
+  height: 96px;
   border-bottom: 1px solid transparent;
   transition:
     border-color 0.3s ease,
@@ -310,7 +310,7 @@ img {
   box-shadow: var(--shadow-nav);
 }
 .nav-inner {
-  height: 64px;
+  height: 96px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -319,8 +319,10 @@ img {
   margin: 0 auto;
   padding: 0 24px;
 }
+/* Spec box is 200x68. Our asset is 1406x436 (aspect 3.22) vs the Figma crop's
+   2.94, so height is matched and width left to follow — never squash the mark. */
 .nav-logo img {
-  height: 34px;
+  height: 68px;
   width: auto;
 }
 .nav-logo .lw {
@@ -488,6 +490,11 @@ img {
   gap: 12px;
   margin-top: 30px;
   flex-wrap: wrap;
+}
+/* Hero CTA — 590x52 per spec. Held as a max so it still fits narrower columns. */
+.hero-actions .btn {
+  width: 100%;
+  max-width: 590px;
 }
 .hero-note {
   display: flex;
@@ -1725,10 +1732,8 @@ img {
   .hero-actions {
     margin-top: 26px;
   }
-  .btn-lg {
-    height: 48px;
-    font-size: 15px;
-  }
+  /* .btn-lg keeps its 52px / 16px spec size at every width — the CTA is already
+     small enough that shrinking it only cost tap-target size. */
   .section {
     padding: 52px 0;
   }
@@ -1760,9 +1765,6 @@ img {
   }
   .aud-card {
     padding: 34px;
-  }
-  .aud-card h3 {
-    font-size: 23px;
   }
   .safety-card {
     padding: 48px 36px;
@@ -1798,6 +1800,16 @@ img {
   }
   .nav-inner {
     justify-content: space-between;
+  }
+  /* The design system covers the desktop viewport only; a 96px bar with a 68px
+     logo would take a fifth of a phone screen, so it steps back down here.
+     Keep in sync with .mobile-menu's top offset below. */
+  .nav,
+  .nav-inner {
+    height: 64px;
+  }
+  .nav-logo img {
+    height: 40px;
   }
   .mobile-menu {
     display: none;

@@ -123,9 +123,22 @@ Spacing scale: `--sp-xs` 8, `--sp-sm` 16, `--sp-md` 24, `--sp-lg` 32,
 
 Content width: `--maxw` 1280px.
 
+Navigation: 96px tall, white, `--shadow-nav` once scrolled. Logo height 68px,
+leaving the Figma's 14px above and below. Our logo asset is 1406×436
+(aspect 3.22) against the Figma crop's 2.94, so the height is matched and the
+width follows at ~219px rather than the spec's 200 — never squash the mark.
+Below 860px the bar steps back to 64px with a 40px logo; the design system
+covers the desktop viewport only, and 96px would take a fifth of a phone screen.
+
 Buttons — primary/hero (`.btn.btn-lg`): 52px tall, 24px horizontal padding,
-radius 16. Nav (`.btn`): 40px tall, 16px horizontal padding, radius 16,
-matching the 134×40 CTA in the Figma nav frame.
+radius 16, at every width. Nav (`.btn`): 40px tall, 16px horizontal padding,
+radius 16, matching the 134×40 CTA in the Figma nav frame. The Improve-section
+CTA lands at exactly the specced 150×52.
+
+The hero CTA is `width: 100%` capped at `max-width: 590px`. It renders ~521px
+because that is the hero copy column's width — the spec's 590 is only reachable
+by widening that column, and in the Figma the 590px button actually overflows
+its own 582px container. Treated as "fill the column, up to 590".
 
 Cards — Information card 40/40/66/40 padding, radius 32. Feature card
 56/40 padding, radius 32.
@@ -159,9 +172,9 @@ Each of these is deliberate. Revisit only with the designer.
 
 ## Not yet implemented
 
-- **Nav height.** Figma node `37:681` is 96px tall with a 200×68 logo; the code
-  is 64px with a 34px logo. A layout change, so out of scope for this pass.
-- **Hero CTA width.** Spec gives 590×52; the hero uses an intrinsic-width flex
-  row.
+- **Nav horizontal margins.** The Figma nav spans 96px from each edge of a
+  1728px frame (1534px of content); ours is centred on `--maxw` (1280) with 24px
+  padding, so on a wide screen the logo sits further in than the design shows.
+- **Hero CTA exact width** — see Geometry above; capped by the copy column.
 - Auth pages and the provider dashboard have no spec. They inherit these
   tokens and were verified for contrast, not redesigned.
