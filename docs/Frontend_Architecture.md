@@ -127,13 +127,21 @@ every future protected page.
 
 ## Styling
 
-New auth pages reuse the existing hand-rolled **CSS design-token system** in
-`app/globals.css` (`--primary`, `--ink`, `--surface-card`, radii, shadows, plus
-the light/dark `[data-theme]` overrides) and the existing `.btn` classes. A
-small `AUTH PAGES` block adds `.auth-wrap` / `.auth-card` / `.auth-field` etc.
-Tailwind v4 is installed but currently unused across the app; we did not
-activate it here to avoid running two styling systems in parallel. These screens
-are functional placeholders for the designer.
+The app uses a hand-rolled **CSS design-token system** in `app/globals.css`
+(`--primary`, `--ink`, `--surface-card`, radii, shadows, spacing scale, plus the
+light/dark `[data-theme]` overrides) and the shared `.btn` classes. Fonts are
+declared with `next/font/google` in `app/layout.tsx` and exposed as
+`--font-heading` (Barlow) / `--font-body` (Inter).
+
+**The token values, type scale, and colour roles are specified in
+[JayCare_Design_System.md](./JayCare_Design_System.md)** — read it before
+changing anything visual. It also records the deliberate deviations from the
+written spec, including why CTA labels are dark rather than white.
+
+Auth pages reuse those tokens; a small `AUTH PAGES` block adds `.auth-wrap` /
+`.auth-card` / `.auth-field` etc. Tailwind v4 is installed but currently unused
+across the app; we did not activate it to avoid running two styling systems in
+parallel. The auth screens are functional placeholders for the designer.
 
 ---
 

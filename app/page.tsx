@@ -5,7 +5,15 @@ import { useEffect, useState } from "react";
 const CALENDLY_URL = "https://calendly.com/jerrodjaygbay4/jaycare-demo";
 
 export default function Home() {
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  // The default theme is declared once, as data-theme on <html> in app/layout.tsx.
+  // Read it back here instead of hardcoding a second default that would silently
+  // override it on hydration.
+  const [theme, setTheme] = useState<"dark" | "light">(() =>
+    typeof document !== "undefined" &&
+    document.documentElement.dataset.theme === "dark"
+      ? "dark"
+      : "light",
+  );
   const [menuOpen, setMenuOpen] = useState(false);
   const toggleTheme = () => setTheme((t) => (t === "dark" ? "light" : "dark"));
 
@@ -1077,7 +1085,9 @@ export default function Home() {
           <div className="aud-grid">
             <div className="aud-card dark reveal">
               <span className="aud-tag">For clinics &amp; providers</span>
-              <h3>Fewer repeat questions, clearer instructions</h3>
+              <h3 className="h-md">
+                Fewer repeat questions, clearer instructions
+              </h3>
               <p>
                 Reduce repetitive follow-up questions and help patients leave
                 with clearer instructions.
@@ -1139,7 +1149,9 @@ export default function Home() {
             </div>
             <div className="aud-card soft reveal">
               <span className="aud-tag">For patients &amp; families</span>
-              <h3>Understand what happened and what's next</h3>
+              <h3 className="h-md">
+                Understand what happened and what's next
+              </h3>
               <p>
                 Understand what happened during the visit and what to do next.
               </p>
@@ -1219,7 +1231,7 @@ export default function Home() {
                 <path d="m9 12 2 2 4-4"></path>
               </svg>
             </div>
-            <h2>Built for clarity, not diagnosis.</h2>
+            <h2 className="h-lg">Built for clarity, not diagnosis.</h2>
             <p>
               JayCare is not a replacement for doctors and does not provide
               emergency care or new diagnoses. It helps patients understand the
