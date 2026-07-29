@@ -201,8 +201,7 @@ export default function Home() {
               Staff review every summary before it reaches a patient
             </div>
           </div>
-
-          {/* product mockup (kept animation) */}
+          {/* product mockup (kept animation) */} {/* yoo */}
           <div
             className="stage motion reveal"
             role="img"
@@ -1149,9 +1148,7 @@ export default function Home() {
             </div>
             <div className="aud-card soft reveal">
               <span className="aud-tag">For patients &amp; families</span>
-              <h3 className="h-md">
-                Understand what happened and what's next
-              </h3>
+              <h3 className="h-md">Understand what happened and what's next</h3>
               <p>
                 Understand what happened during the visit and what to do next.
               </p>
