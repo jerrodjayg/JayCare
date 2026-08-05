@@ -103,32 +103,32 @@ insert into public.staff_profiles (
   user_id,
   first_name,
   last_name,
-  job_title
+  phone_number
 )
 values
   (
     '00000000-0000-0000-0000-000000000101',
     'Synthetic',
     'AdminA',
-    'Test Administrator'
+    '+1 (555) 010-0101'
   ),
   (
     '00000000-0000-0000-0000-000000000102',
     'Synthetic',
     'MemberA',
-    'Test Member'
+    '+1 (555) 010-0102'
   ),
   (
     '00000000-0000-0000-0000-000000000201',
     'Synthetic',
     'MemberB',
-    'Test Member'
+    '+1 (555) 010-0201'
   ),
   (
     '00000000-0000-0000-0000-000000000301',
     'Synthetic',
     'ProfileOnly',
-    'Test Profile'
+    '+1 (555) 010-0301'
   );
 
 insert into public.organization_members (
@@ -270,22 +270,14 @@ values
 insert into public.organization_invites (
   id,
   organization_id,
-  invited_email,
-  membership_role,
-  token_hash,
-  invited_by,
-  created_at,
-  expires_at
+  recipient_email,
+  invite_token_hash
 )
 values (
   '60000000-0000-0000-0000-000000000001',
   '10000000-0000-0000-0000-000000000001',
   'existing-invite@jaycare.test.invalid',
-  'member',
-  'synthetic-existing-invite-token',
-  '00000000-0000-0000-0000-000000000101',
-  '2026-01-01 00:00:00+00',
-  '2027-01-01 00:00:00+00'
+  'synthetic-existing-invite-token-hash'
 );
 
 insert into public.patient_access (
@@ -559,9 +551,10 @@ select throws_ok(
   'Organization A member cannot move a patient to Organization B'
 );
 
-select is(
-  (select count(*) from public.organization_invites),
-  0::bigint,
+select throws_ok(
+  $$select * from public.organization_invites$$,
+  42501,
+  'permission denied for table organization_invites',
   'Organization A regular member cannot read organization invites'
 );
 select throws_ok(
@@ -569,26 +562,18 @@ select throws_ok(
     insert into public.organization_invites (
       id,
       organization_id,
-      invited_email,
-      membership_role,
-      token_hash,
-      invited_by,
-      created_at,
-      expires_at
+      recipient_email,
+      invite_token_hash
     )
     values (
       '60000000-0000-0000-0000-000000000002',
       '10000000-0000-0000-0000-000000000001',
       'member-created-invite@jaycare.test.invalid',
-      'member',
-      'synthetic-member-created-token',
-      '00000000-0000-0000-0000-000000000102',
-      '2026-01-01 00:00:00+00',
-      '2027-01-01 00:00:00+00'
+      'synthetic-member-created-token-hash'
     )
   $$,
   42501,
-  'new row violates row-level security policy for table "organization_invites"',
+  'permission denied for table organization_invites',
   'Organization A regular member cannot create organization invites'
 );
 
@@ -601,93 +586,66 @@ select set_config(
 );
 set local role authenticated;
 
-select is(
-  (
-    select count(*)
-    from public.organization_invites
-    where organization_id = '10000000-0000-0000-0000-000000000001'
-  ),
-  1::bigint,
-  'Organization A admin can read Organization A invites'
+select throws_ok(
+  $$select invite_token_hash from public.organization_invites$$,
+  42501,
+  'permission denied for table organization_invites',
+  'Organization A admin cannot read invite token hashes'
 );
-select lives_ok(
+select throws_ok(
   $$
     insert into public.organization_invites (
       id,
       organization_id,
-      invited_email,
-      membership_role,
-      token_hash,
-      invited_by,
-      created_at,
-      expires_at
+      recipient_email,
+      invite_token_hash
     )
     values (
       '60000000-0000-0000-0000-000000000003',
       '10000000-0000-0000-0000-000000000001',
       'admin-created-invite@jaycare.test.invalid',
-      'member',
-      'synthetic-admin-created-token',
-      '00000000-0000-0000-0000-000000000101',
-      '2026-01-01 00:00:00+00',
-      '2027-01-01 00:00:00+00'
+      'synthetic-admin-created-token-hash'
     )
   $$,
-  'Organization A admin can create an Organization A invite as themselves'
+  42501,
+  'permission denied for table organization_invites',
+  'Organization A admin cannot directly create organization invites'
 );
 select throws_ok(
   $$
     insert into public.organization_invites (
       id,
       organization_id,
-      invited_email,
-      membership_role,
-      token_hash,
-      invited_by,
-      created_at,
-      expires_at
+      recipient_email,
+      invite_token_hash
     )
     values (
       '60000000-0000-0000-0000-000000000004',
       '10000000-0000-0000-0000-000000000002',
       'cross-organization-invite@jaycare.test.invalid',
-      'member',
-      'synthetic-cross-organization-token',
-      '00000000-0000-0000-0000-000000000101',
-      '2026-01-01 00:00:00+00',
-      '2027-01-01 00:00:00+00'
+      'synthetic-cross-organization-token-hash'
     )
   $$,
   42501,
-  'new row violates row-level security policy for table "organization_invites"',
-  'Organization A admin cannot create an Organization B invite'
+  'permission denied for table organization_invites',
+  'Organization A admin cannot directly create a cross-organization invite'
 );
 select throws_ok(
   $$
-    insert into public.organization_invites (
-      id,
+    insert into public.organization_members (
       organization_id,
-      invited_email,
-      membership_role,
-      token_hash,
-      invited_by,
-      created_at,
-      expires_at
+      user_id,
+      membership_role
     )
     values (
-      '60000000-0000-0000-0000-000000000005',
       '10000000-0000-0000-0000-000000000001',
-      'false-inviter@jaycare.test.invalid',
-      'member',
-      'synthetic-false-inviter-token',
       '00000000-0000-0000-0000-000000000102',
-      '2026-01-01 00:00:00+00',
-      '2027-01-01 00:00:00+00'
+      'admin'
     )
   $$,
   42501,
-  'new row violates row-level security policy for table "organization_invites"',
-  'Organization A admin cannot name another user as invited_by'
+  'permission denied for table organization_members',
+  'authenticated users cannot directly create organization memberships'
 );
 
 select throws_ok(

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 
 const CALENDLY_URL = "https://calendly.com/jerrodjaygbay4/jaycare-demo";
 
@@ -55,27 +56,45 @@ export default function Home() {
       <header className="nav" id="nav">
         <div className="nav-inner">
           <a href="#" className="nav-logo" aria-label="JayCare home">
-            <img className="ll" src="/jaycare-logo.png" alt="JayCare" />
-            <img className="lw" src="/jaycare-logo-white.png" alt="JayCare" />
+            <Image
+              className="ll"
+              src="/jaycare-logo-light.png"
+              alt="JayCare"
+              width={200}
+              height={68}
+              priority
+            />
+            <Image
+              className="lw"
+              src="/jaycare-logo-dark.png"
+              alt="JayCare"
+              width={201}
+              height={68}
+              priority
+            />
           </a>
           <div className="nav-right">
-            <a href="#features" className="nav-link">
-              How it works
-            </a>
-            <a href="#features" className="nav-link">
-              Features
-            </a>
-            <a href="#safety" className="nav-link">
-              Safety
-            </a>
-            <a href="#pilot" className="nav-link">
-              Pilot
-            </a>
+            <nav className="nav-links" aria-label="Primary navigation">
+              <a href="#features" className="nav-link">
+                How it works
+              </a>
+              <a href="#features" className="nav-link">
+                Features
+              </a>
+              <a href="#safety" className="nav-link">
+                Safety
+              </a>
+              <a href="#pilot" className="nav-link">
+                Pilot
+              </a>
+            </nav>
             <button
               className="theme-toggle"
               id="themeToggle"
               onClick={toggleTheme}
-              aria-label="Switch to dark mode"
+              aria-label={
+                theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+              }
             >
               <svg
                 className="moon"
@@ -491,17 +510,21 @@ export default function Home() {
                     app.jaycare.health/summaries/new
                   </span>
                 </div>
-                <img
+                <Image
                   src="/jaycare-ehr-screen.png"
                   alt="JayCare create summary, pulled from your EHR"
                   className="ehr-shot-desktop"
-                  style={{ width: "100%" }}
+                  width={1300}
+                  height={928}
+                  style={{ width: "100%", height: "auto" }}
                 />
-                <img
-                  src="/jaycare-ehr-screen-mobile.png"
+                <Image
+                  src="/jaycare-ehr-screen-mobile_1.png"
                   alt="JayCare create summary, pulled from your EHR"
                   className="ehr-shot-mobile"
-                  style={{ width: "100%" }}
+                  width={860}
+                  height={1024}
+                  style={{ width: "100%", height: "auto" }}
                 />
               </div>
             </div>
@@ -638,9 +661,11 @@ export default function Home() {
                       borderBottom: "1px solid #1C1C1E",
                     }}
                   >
-                    <img
+                    <Image
                       src="/jaycare-avatar-mark.png"
                       alt="JayCare"
+                      width={192}
+                      height={192}
                       style={{
                         width: "40px",
                         height: "40px",
@@ -690,7 +715,7 @@ export default function Home() {
                         marginBottom: "10px",
                       }}
                     >
-                      Hello, your health summary from today's visit with{" "}
+                      Hello, your health summary from today’s visit with{" "}
                       <b style={{ color: "#7FB4F5" }}>JayCare</b> is now
                       available.
                     </div>
@@ -940,9 +965,11 @@ export default function Home() {
                       borderBottom: "1px solid #E1EAF4",
                     }}
                   >
-                    <img
+                    <Image
                       src="/jaycare-avatar-assistant.png"
                       alt="JayCare Assistant"
+                      width={128}
+                      height={128}
                       style={{
                         width: "28px",
                         height: "28px",
@@ -989,10 +1016,10 @@ export default function Home() {
                         marginBottom: "12px",
                       }}
                     >
-                      Hi! I'm your JayCare assistant your go-to for follow up
-                      health questions. Whether you're curious about a
+                      Hi! I’m your JayCare assistant—your go-to for follow-up
+                      health questions. Whether you’re curious about a
                       medication, want to learn more about a condition, explore
-                      wellness tips, or stay on top of appointments, I'm here to
+                      wellness tips, or stay on top of appointments, I’m here to
                       help.
                     </div>
                     <div
@@ -1148,7 +1175,7 @@ export default function Home() {
             </div>
             <div className="aud-card soft reveal">
               <span className="aud-tag">For patients &amp; families</span>
-              <h3 className="h-md">Understand what happened and what's next</h3>
+              <h3 className="h-md">Understand what happened and what’s next</h3>
               <p>
                 Understand what happened during the visit and what to do next.
               </p>
@@ -1287,7 +1314,7 @@ export default function Home() {
         <div className="wrap reveal">
           <h2>Ready to improve the post-visit experience?</h2>
           <p>
-            We're looking to speak with doctors, nurses, care coordinators,
+            We’re looking to speak with doctors, nurses, care coordinators,
             clinic managers, and healthcare operators who deal with discharge
             instructions or patient follow-up.
           </p>
@@ -1309,8 +1336,20 @@ export default function Home() {
         <div className="wrap">
           <div className="foot-grid">
             <div className="foot-brand">
-              <img className="ll" src="/jaycare-logo.png" alt="JayCare" />
-              <img className="lw" src="/jaycare-logo-white.png" alt="JayCare" />
+              <Image
+                className="ll"
+                src="/jaycare-logo-light.png"
+                alt="JayCare"
+                width={200}
+                height={68}
+              />
+              <Image
+                className="lw"
+                src="/jaycare-logo-dark.png"
+                alt="JayCare"
+                width={201}
+                height={68}
+              />
               <p>
                 Clear discharge summaries, sent securely to patients — so people
                 understand their care plan and what to do next.

@@ -66,21 +66,18 @@ values
 insert into public.staff_profiles (
   user_id,
   first_name,
-  last_name,
-  job_title
+  last_name
 )
 values
   (
     '80000000-0000-0000-0000-000000000101',
     'Synthetic',
-    'ConstraintMemberA',
-    'Test Member'
+    'ConstraintMemberA'
   ),
   (
     '80000000-0000-0000-0000-000000000201',
     'Synthetic',
-    'ConstraintMemberB',
-    'Test Member'
+    'ConstraintMemberB'
   );
 
 insert into public.organization_members (

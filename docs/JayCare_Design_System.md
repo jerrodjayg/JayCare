@@ -7,17 +7,19 @@ Implementation reference for the visual layer. The tokens live in
 
 | Source | Covers |
 | --- | --- |
+| `JayCare Landing Desktop.png` | Active light-mode page layout and section treatments |
+| `Active Design System For Landing Page.png` | Active colour, type, spacing, radius, component, shadow, icon, and grid reference |
+| `image 10.png` | Active light-mode logo lockup |
+| `JayCare Landing Desktop Dark Mode.png` | Active dark-mode page layout and section treatments |
+| `Dark Mode logo.png` | Active dark-mode logo lockup |
 | Figma `Jaycare Desktop viewport`, node `37:713` | Per-section type + geometry spec |
 | Figma node `37:687` — "Main working Color Palate" | The six-colour palette |
 | Figma node `37:706` — "CTA Hover state Pallate" | Hover colours |
 | `JAYCARE DESIGN SYSTEM.pdf` v1.0 | Prose write-up generated from node `37:713` |
 | Figma node `37:279` — "JayCare Landing Desktop" | A capture of the **previous** live site (its variables are named `jaycare.vercel.app/*`). Reference for "before", not a target. |
 
-Where the PDF and the Figma disagree, **the Figma wins** — see Deviations.
-
-Node `37:279` is the only node describing layout, and it is a capture of what
-already shipped. There is no new layout mockup, so this redesign changed
-typography and colour only; page geometry was deliberately left alone.
+The active PNG references above take precedence for the landing page. Where
+older PDF and Figma annotations disagree, the active PNG references win.
 
 ---
 
@@ -38,7 +40,7 @@ announce a page view to a third party, which we avoid on a healthcare surface.
 | Role | Family | Size | Tracking | Class |
 | --- | --- | --- | --- | --- |
 | Display / Hero title | Inter Bold | 72px | −1.4px | `.disp` |
-| Improve-section heading | Barlow Bold | 48px | −1.4px | `.ctastrip h2` |
+| Improve-section heading | Barlow Bold | 40px | −1.4px | `.ctastrip h2` |
 | Blue-section card heading | Barlow Bold | 36px | −1px | `.h-lg` |
 | Info-section heading | Barlow Bold | 32px | −1.2px | `.h-xl` |
 | Facts-section card heading | Barlow Bold | 24px | −0.6px | `.h-md` |
@@ -75,10 +77,14 @@ sizes would be a constant anyway — so the fluidity is expressed in one place.
 | `--accent` | `#2F80ED` | Hero highlight. **Large text and icons only.** |
 | `--accent-text` | `#1D5FBF` | *Derived* — blue text below 24px |
 | `--primary` | `#5BA0FF` | CTA fill |
-| `--on-primary` | `#1F2937` | CTA label |
+| `--on-primary` | `#FFFFFF` | CTA label in both active themes |
 | `--primary-pressed` | `#7FB4FC` | CTA hover |
 | `--nav-hover` | `#7DAAE1` @ 18% | Nav button hover |
-| `--surface-dark` | `#062B4F` | *Retained brand navy* — palette specifies no dark surface |
+| `--surface-dark` | `#062B4F` | Retained brand navy in the light token set |
+
+Dark mode uses `#111827` for navigation, `#171F2E` for the hero and supporting
+sections, `#080D15` for the feature and final CTA sections, `#242D3B` for the
+safety card, and `#454C58` for the patient audience card.
 
 ### Contrast
 
@@ -87,7 +93,7 @@ The palette's blues are light, so foreground role matters:
 | Pair | Ratio | Verdict |
 | --- | --- | --- |
 | `#1F2937` on `#5BA0FF` | 5.50:1 | ✅ AA |
-| white on `#5BA0FF` | 2.67:1 | ❌ — **do not use** |
+| white on `#5BA0FF` | 2.67:1 | Active visual spec; below AA for normal-sized text |
 | `#2F80ED` on white | 3.87:1 | ✅ large text / icons only |
 | `#1D5FBF` on white | 6.17:1 | ✅ AA |
 | `#1D5FBF` on `#EAF4FF` | 5.55:1 | ✅ AA |
@@ -123,12 +129,9 @@ Spacing scale: `--sp-xs` 8, `--sp-sm` 16, `--sp-md` 24, `--sp-lg` 32,
 
 Content width: `--maxw` 1280px.
 
-Navigation: 96px tall, white, `--shadow-nav` once scrolled. Logo height 68px,
-leaving the Figma's 14px above and below. Our logo asset is 1406×436
-(aspect 3.22) against the Figma crop's 2.94, so the height is matched and the
-width follows at ~219px rather than the spec's 200 — never squash the mark.
-Below 860px the bar steps back to 64px with a 40px logo; the design system
-covers the desktop viewport only, and 96px would take a fifth of a phone screen.
+Navigation: 80px tall, white, with `--shadow-nav` once scrolled. The active
+200×68 logo lockup renders at 164px wide on desktop without changing its aspect
+ratio. Below 860px the bar is 64px tall and the logo is 140px wide.
 
 Buttons — primary/hero (`.btn.btn-lg`): 52px tall, 24px horizontal padding,
 radius 16, at every width. Nav (`.btn`): 40px tall, 16px horizontal padding,
@@ -149,8 +152,9 @@ Cards — Information card 40/40/66/40 padding, radius 32. Feature card
 
 Each of these is deliberate. Revisit only with the designer.
 
-1. **CTA label is dark, not white.** The Figma nav frame renders white on
-   `#5BA0FF` — 2.67:1, failing WCAG AA. We use `#1F2937` (5.50:1).
+1. **CTA labels follow the active board and use white.** White on `#5BA0FF`
+   is 2.67:1, so this exact visual match should be revisited if WCAG AA for
+   normal-sized button text becomes a release requirement.
 2. **Heading tracking is negative.** The spec lists "1.2" and "0.6" unsigned.
    The same Figma file defines `letter spacing/-1_2` and `-0_6` at exactly
    those heading sizes, so the spec reads as a transcription that dropped the
@@ -164,17 +168,14 @@ Each of these is deliberate. Revisit only with the designer.
    `#EAF4FF` would flatten cards into their background.
 5. **`--accent-text` is derived.** Needed because the palette has no blue dark
    enough for small text.
-6. **`--surface-dark` keeps brand navy `#062B4F`.** The palette has no dark
-   surface; the dark CTA strip needs one.
-7. **Dark theme is derived.** The palette is light-only. Since `#1F2937` and
-   `#6B7280` are Tailwind gray-800/500, the dark neutral ramp follows that
-   family. The CTA keeps its fill and dark label in both themes.
+6. **Dark section colors are composition-specific.** The dark-mode reference
+   intentionally alternates navy, slate, and near-black surfaces, so dark mode
+   overrides section backgrounds instead of flattening the page to one token.
+7. **CTA labels remain white in dark mode.** This follows the supplied dark
+   composition and keeps the button treatment consistent across themes.
 
 ## Not yet implemented
 
-- **Nav horizontal margins.** The Figma nav spans 96px from each edge of a
-  1728px frame (1534px of content); ours is centred on `--maxw` (1280) with 24px
-  padding, so on a wide screen the logo sits further in than the design shows.
 - **Hero CTA exact width** — see Geometry above; capped by the copy column.
 - Auth pages and the provider dashboard have no spec. They inherit these
   tokens and were verified for contrast, not redesigned.

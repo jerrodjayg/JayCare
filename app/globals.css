@@ -14,7 +14,7 @@
        --accent      display type >=24px, icons, strokes
        --accent-text any blue `color:` below 24px  */
   --primary: #5ba0ff; /* CTA fill */
-  --on-primary: #1f2937; /* dark label: 5.50:1. White would be 2.67:1 — fails AA */
+  --on-primary: #ffffff;
   --primary-pressed: #7fb4fc; /* CTA hover */
   --accent: #2f80ed; /* 3.87:1 on white — passes only as large text / icons */
   --accent-soft: rgba(47, 128, 237, 0.12);
@@ -62,29 +62,27 @@
   --maxw: 1280px;
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
-/* Dark theme is not specified by the design system. It is derived from the light
-   palette: #1F2937 / #6B7280 are Tailwind gray-800/500, so the neutral ramp
-   follows that family, and the CTA keeps its #5BA0FF fill + dark label. */
+/* Dark landing-page palette from the supplied dark-mode composition. */
 [data-theme="dark"] {
   --primary: #5ba0ff;
-  --on-primary: #1f2937;
+  --on-primary: #ffffff;
   --primary-pressed: #7fb4fc;
-  --accent: #7fb4fc;
+  --accent: #5ba0ff;
   --accent-soft: rgba(127, 180, 252, 0.16);
   --accent-text: #9ec9ff; /* light-on-dark: the ramp inverts in dark mode */
   --ink: #f9fafb;
   --ink-soft: #e5e7eb;
-  --body: #d1d5db;
-  --mute: #9ca3af;
-  --ash: #6b7280;
+  --body: #9ca3af;
+  --mute: #6b7280;
+  --ash: #4b5563;
   --hairline: rgba(125, 170, 225, 0.18);
   --hairline-soft: rgba(125, 170, 225, 0.1);
   --canvas: #111827;
   --surface-soft: #171f2e;
-  --surface-card: #1f2937;
+  --surface-card: #242d3b;
   --secondary-bg: #374151;
   --secondary-pressed: #4b5563;
-  --surface-dark: #0b1220;
+  --surface-dark: #080d15;
   --line: #374151;
   --line-b: #4b5563;
   --device: #02101e;
@@ -105,7 +103,7 @@ html {
 }
 body {
   font-family: var(--font-body);
-  background: var(--surface-soft);
+  background: var(--canvas);
   color: var(--body);
   line-height: 1.4;
   -webkit-font-smoothing: antialiased;
@@ -299,7 +297,7 @@ img {
   top: 0;
   z-index: 100;
   background: var(--canvas);
-  height: 96px;
+  height: 80px;
   border-bottom: 1px solid transparent;
   transition:
     border-color 0.3s ease,
@@ -310,20 +308,20 @@ img {
   box-shadow: var(--shadow-nav);
 }
 .nav-inner {
-  height: 96px;
+  height: 80px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  max-width: var(--maxw);
+  max-width: 1328px;
   margin: 0 auto;
   padding: 0 24px;
+  position: relative;
 }
-/* Spec box is 200x68. Our asset is 1406x436 (aspect 3.22) vs the Figma crop's
-   2.94, so height is matched and width left to follow — never squash the mark. */
+/* The supplied light-mode lockup is used at its intrinsic aspect ratio. */
 .nav-logo img {
-  height: 68px;
-  width: auto;
+  width: 164px;
+  height: auto;
 }
 .nav-logo .lw {
   display: none;
@@ -383,6 +381,15 @@ img {
   align-items: center;
   gap: 6px;
 }
+.nav-links {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
 .nav-link {
   font-weight: 600;
   font-size: 16px;
@@ -394,8 +401,8 @@ img {
   background: var(--nav-hover);
 }
 .theme-toggle {
-  width: 44px;
-  height: 44px;
+  width: 36px;
+  height: 36px;
   border-radius: var(--r-full);
   border: 0;
   background: var(--surface-card);
@@ -446,8 +453,8 @@ img {
 
 /* ===== HERO ===== */
 .hero {
-  background: var(--surface-soft);
-  padding: 40px 0 64px;
+  background: var(--surface-card);
+  padding: 48px 0 40px;
 }
 .hero-grid {
   display: grid;
@@ -462,8 +469,8 @@ img {
   font-weight: 700;
   font-size: 12px;
   letter-spacing: 0.02em;
-  color: var(--accent-text);
-  background: var(--surface-card);
+  color: #ffffff;
+  background: var(--primary);
   border-radius: var(--r-full);
   padding: 8px 14px;
   margin-bottom: 22px;
@@ -1153,8 +1160,8 @@ img {
 
 /* ===== BUILT FOR ===== */
 .chipstrip {
-  background: var(--surface-soft);
-  padding: 18px 0;
+  background: var(--surface-card);
+  padding: 18px 0 22px;
 }
 .chipstrip .wrap {
   text-align: center;
@@ -1348,15 +1355,18 @@ img {
 }
 
 /* ===== ALTERNATING FEATURE ROWS ===== */
-.features {
+.section.features {
   background: var(--canvas);
+  padding-top: 120px;
+  padding-bottom: 120px;
 }
 .frow {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 48px;
   align-items: center;
-  margin-bottom: 24px;
+  min-height: 480px;
+  margin-bottom: 80px;
 }
 .frow:last-child {
   margin-bottom: 0;
@@ -1366,8 +1376,8 @@ img {
 }
 .fvis {
   border-radius: var(--r-lg);
-  background: var(--surface-card);
-  padding: 40px;
+  background: transparent;
+  padding: 0;
   min-height: 300px;
   display: flex;
   align-items: center;
@@ -1401,8 +1411,8 @@ img {
   width: 34px;
   height: 34px;
   border-radius: var(--r-full);
-  background: var(--surface-card);
-  color: var(--accent-text);
+  background: var(--ink);
+  color: #ffffff;
   font-weight: 700;
   font-size: 15px;
   margin-bottom: 18px;
@@ -1462,8 +1472,10 @@ img {
 }
 
 /* ===== AUDIENCE ===== */
-.aud {
-  background: var(--canvas);
+.section.aud {
+  background: var(--surface-card);
+  padding-top: 56px;
+  padding-bottom: 56px;
 }
 .aud-grid {
   display: grid;
@@ -1475,11 +1487,11 @@ img {
   padding: 40px;
 }
 .aud-card.dark {
-  background: var(--surface-dark);
+  background: var(--primary);
   color: var(--on-dark);
 }
 .aud-card.soft {
-  background: var(--surface-card);
+  background: rgba(125, 170, 225, 0.18);
 }
 .aud-tag {
   display: inline-flex;
@@ -1494,8 +1506,8 @@ img {
   margin-bottom: 18px;
 }
 .dark .aud-tag {
-  background: rgba(255, 255, 255, 0.14);
-  color: #cfe8ff;
+  background: #dbeefe;
+  color: #1d5fbf;
 }
 .soft .aud-tag {
   background: var(--canvas);
@@ -1541,7 +1553,7 @@ img {
   color: #e3eefb;
 }
 .dark .aud-list li svg {
-  color: #7fb4f5;
+  color: #ffffff;
 }
 .soft .aud-list li {
   color: var(--ink);
@@ -1551,14 +1563,16 @@ img {
 }
 
 /* ===== SAFETY ===== */
-.safety {
-  background: var(--surface-soft);
+.section.safety {
+  background: var(--primary);
+  padding-top: 72px;
+  padding-bottom: 72px;
 }
 .safety-card {
-  max-width: 900px;
+  max-width: 590px;
   margin: 0 auto;
   text-align: center;
-  background: var(--surface-card);
+  background: var(--canvas);
   border-radius: var(--r-lg);
   padding: 56px 40px;
 }
@@ -1575,7 +1589,7 @@ img {
 .safety-shield svg {
   width: 36px;
   height: 36px;
-  color: var(--on-primary);
+  color: #ffffff;
 }
 /* Blue-section card heading — type comes from .h-lg on the element */
 .safety-card h2 {
@@ -1614,9 +1628,9 @@ img {
 
 /* ===== FINAL CTA STRIP ===== */
 .ctastrip {
-  background: var(--surface-dark);
-  color: var(--on-dark);
-  padding: 72px 0;
+  background: var(--canvas);
+  color: var(--ink);
+  padding: 112px 0;
 }
 .ctastrip .wrap {
   text-align: center;
@@ -1625,15 +1639,15 @@ img {
 /* Improve-section heading — 48px Barlow Bold */
 .ctastrip h2 {
   font-family: var(--font-heading);
-  font-size: clamp(32px, 4.4vw, 48px);
+  font-size: clamp(32px, 3.5vw, 40px);
   font-weight: 700;
   letter-spacing: -1.4px;
-  color: #fff;
+  color: var(--ink);
   margin-bottom: 18px;
 }
 .ctastrip p {
   font-size: 18px;
-  color: var(--on-dark-mute);
+  color: var(--body);
   line-height: 1.5;
   margin-bottom: 32px;
 }
@@ -1646,8 +1660,8 @@ img {
 
 /* ===== FOOTER ===== */
 .footer {
-  background: var(--canvas);
-  border-top: 1px solid var(--hairline);
+  background: var(--surface-card);
+  border-top: 0;
   padding: 48px 0 32px;
 }
 .foot-grid {
@@ -1657,7 +1671,8 @@ img {
   margin-bottom: 36px;
 }
 .foot-brand img {
-  height: 32px;
+  width: 170px;
+  height: auto;
   margin-bottom: 14px;
 }
 .foot-brand p {
@@ -1809,7 +1824,8 @@ img {
     height: 64px;
   }
   .nav-logo img {
-    height: 40px;
+    width: 140px;
+    height: auto;
   }
   .mobile-menu {
     display: none;
@@ -1945,7 +1961,7 @@ img {
   min-height: auto;
 }
 .mkphone {
-  width: 244px;
+  width: 210px;
   background: var(--device);
   border-radius: 40px;
   padding: 7px;
@@ -2094,6 +2110,27 @@ img {
   .fvis-fill .mkbrow {
     border-radius: 20px;
   }
+  .section.features {
+    padding-top: 72px;
+    padding-bottom: 80px;
+  }
+  .frow {
+    min-height: 0;
+    margin-bottom: 72px;
+  }
+  .section.aud {
+    padding-top: 48px;
+    padding-bottom: 48px;
+  }
+  .section.safety {
+    padding: 56px 0;
+  }
+  .safety-card {
+    padding: 40px 24px;
+  }
+  .ctastrip {
+    padding: 80px 0;
+  }
   .hero-actions {
     flex-direction: column;
     align-items: stretch;
@@ -2156,7 +2193,7 @@ img {
 
 /* both message phones: identical height, input bar pinned to bottom */
 .mkscr.eqphone {
-  height: 546px;
+  height: 460px;
   display: flex;
   flex-direction: column;
 }
@@ -2165,13 +2202,13 @@ img {
   overflow: hidden;
 }
 
-/* bottom CTA button: always light — the strip is dark in both themes */
+/* Final CTA uses the design system's soft secondary button treatment. */
 .btn-on-dark {
-  background: #ffffff;
+  background: var(--surface-card);
   color: #062b4f;
 }
 .btn-on-dark:hover {
-  background: #eaf3fe;
+  background: var(--secondary-pressed);
 }
 [data-theme="dark"] .btn-on-dark {
   background: #eaf4ff;
@@ -2179,6 +2216,52 @@ img {
 }
 [data-theme="dark"] .btn-on-dark:hover {
   background: #ffffff;
+}
+
+/* ===== DARK LANDING PAGE ===== */
+[data-theme="dark"] .hero,
+[data-theme="dark"] .chipstrip {
+  background: var(--surface-soft);
+}
+[data-theme="dark"] .hero-eyebrow {
+  background: #263244;
+  color: #d1d5db;
+}
+[data-theme="dark"] .section.features,
+[data-theme="dark"] .ctastrip {
+  background: var(--surface-dark);
+}
+[data-theme="dark"] .fnum {
+  background: #374151;
+  color: #ffffff;
+}
+[data-theme="dark"] .section.aud,
+[data-theme="dark"] .section.safety,
+[data-theme="dark"] .footer {
+  background: var(--surface-soft);
+}
+[data-theme="dark"] .aud-card.dark {
+  background: #0b1220;
+}
+[data-theme="dark"] .aud-card.soft {
+  background: #454c58;
+}
+[data-theme="dark"] .dark .aud-tag {
+  background: #263244;
+  color: #9ec9ff;
+}
+[data-theme="dark"] .soft .aud-tag {
+  background: #374151;
+  color: #f9fafb;
+}
+[data-theme="dark"] .safety-card {
+  background: var(--surface-card);
+}
+[data-theme="dark"] .safety-badge {
+  background: #111827;
+}
+[data-theme="dark"] .footer {
+  border-top: 1px solid var(--hairline);
 }
 
 /* ===== AUTH PAGES (temporary — functional styling on existing tokens) ===== */
