@@ -136,7 +136,68 @@ JayCare enforces this in **two layers** (defense in depth):
 
 ---
 
-## 4. Login abuse prevention
+## 4. Internal JayCare authorization
+
+Internal authorization is independent from customer organization membership:
+
+```
+Customer staff: auth.users -> staff_profiles -> organization_members
+Internal staff: auth.users -> internal_admins
+```
+
+`public.internal_admins` stores only a Supabase Auth user UUID. Runtime checks
+call the server-side `requireInternalAdmin()` guard, whose database helper
+derives the caller from `auth.uid()` and returns a boolean. Email is permitted
+as a Supabase Auth login credential and as a one-time bootstrap identifier for
+resolving an Auth account to its UUID; it is not stored in `internal_admins` or
+compared during runtime authorization. Removing the UUID row revokes internal
+access, and no customer organization role grants internal JayCare access.
+
+The protected internal route-group layout uses this guard as a shared boundary,
+but every future privileged Server Action and Route Handler must invoke the same
+guard independently before performing work.
+
+`/internal/login` is intentionally outside the protected internal route group.
+Its Server Action authenticates with Supabase email/password auth, then checks
+`public.is_internal_admin()`. A non-member session is immediately signed out;
+cleanup is scoped to the current session, with explicit cookie removal if the
+Auth endpoint cannot complete sign-out. Failed credentials produce only a
+generic error. Already-authenticated internal
+admins are redirected to the protected organization page. Email is an Auth
+credential only and is never compared for authorization. Every UUID in
+`internal_admins` grants the same access; there is no internal role or
+permission hierarchy.
+
+### Privileged organization creation
+
+The `/internal/organizations/new` Server Action calls
+`requireInternalAdmin()` before validation or database work. It creates a
+32-byte cryptographically random invite token in server-only code, sends only
+its SHA-256 digest to PostgreSQL, and returns the raw invite URL only after a
+successful transaction. The raw token must never be logged, stored in the
+database, analytics, localStorage, or sessionStorage; the digest must never be
+returned to the browser.
+
+Organization and invite creation use the narrow
+`public.create_organization_with_invite(...)` transaction function. It checks
+the caller through `auth.uid()` and `public.is_internal_admin()`, uses
+`SECURITY DEFINER` with an empty `search_path`, schema-qualifies relations,
+returns only a UUID, and grants execute only to `authenticated`. The function
+does not accept a caller UUID, raw token, or email authorization identity.
+Direct table writes remain unavailable to browser roles, and a failed invite
+insert rolls back the organization insert.
+
+A random per-form UUID is checked under a transaction-scoped advisory lock and
+stored in the non-browser-readable
+`private.internal_organization_creation_requests` ledger. Replaying the UUID is
+rejected before any write, while invite failure rolls the ledger entry back with
+the other rows. This identifier is not an authorization credential. Invite URLs
+must use HTTPS outside loopback local development because the raw token is a
+bearer credential.
+
+---
+
+## 5. Login abuse prevention
 
 JayCare does not yet implement rate limiting. This section documents the threats
 and gives concrete recommendations for a future sprint. These matter especially
@@ -196,7 +257,7 @@ resources from being overwhelmed by a flood of auth requests.
 
 ---
 
-## 5. Additional security recommendations
+## 6. Additional security recommendations
 
 These should become part of JayCare's engineering standards:
 

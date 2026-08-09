@@ -39,3 +39,25 @@ export const requireUser = cache(async (): Promise<User> => {
   }
   return user;
 });
+
+/**
+ * Authoritative guard for JayCare-owned internal surfaces. Authentication and
+ * internal authorization are separate: the database helper derives the caller
+ * from auth.uid() and returns only whether that UUID is in internal_admins.
+ */
+export const requireInternalAdmin = cache(async (): Promise<User> => {
+  const user = await getUser();
+  if (!user) {
+    redirect("/internal/login");
+  }
+  const supabase = createClient(await cookies());
+  const { data: isInternalAdmin, error } = await supabase.rpc(
+    "is_internal_admin",
+  );
+
+  if (error || isInternalAdmin !== true) {
+    redirect("/provider/dashboard");
+  }
+
+  return user;
+});

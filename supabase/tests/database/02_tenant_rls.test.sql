@@ -82,21 +82,18 @@ values
 insert into public.organizations (
   id,
   name,
-  organization_type,
-  default_communication_channel
+  organization_type
 )
 values
   (
     '10000000-0000-0000-0000-000000000001',
     'Synthetic Organization A',
-    'clinic',
-    'email'
+    'clinic'
   ),
   (
     '10000000-0000-0000-0000-000000000002',
     'Synthetic Organization B',
-    'clinic',
-    'email'
+    'clinic'
   );
 
 insert into public.staff_profiles (

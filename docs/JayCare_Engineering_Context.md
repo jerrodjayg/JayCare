@@ -106,6 +106,30 @@ See **`docs/Frontend_Architecture.md`** for the full folder structure, auth data
 flow, and design decisions, and **`SECURITY_GUIDELINES.md`** for secrets
 handling, auth security, and login-abuse prevention.
 
+Internal JayCare authorization is intentionally separate from customer staff
+authorization. Customer staff resolve through `staff_profiles` and
+`organization_members`; internal staff resolve through the UUID-only
+`internal_admins` table. Customer organization roles never confer access to
+`/internal/*`.
+
+`/internal/login` is the public entry point for internal staff. It authenticates
+email and password with Supabase Auth, then authorizes exclusively by checking
+whether `auth.uid()` exists in `internal_admins`. Every matching UUID has the
+same internal access. Non-members are signed out and denied; no email list,
+role hierarchy, permission model, or organization membership is used.
+
+Internal administrators can create organizations at
+`/internal/organizations/new`. The page and write action both require
+`requireInternalAdmin()`. On a valid submission, the organization is persisted
+immediately and a server-generated invite token is SHA-256 hashed. A narrowly
+scoped PostgreSQL function inserts the organization and the associated
+`organization_invites` hash in one transaction; either both rows commit or both
+roll back. A private UUID idempotency ledger prevents concurrent or replayed
+form submissions from inserting duplicates. Only the raw `/invite/<token>` URL is returned once for manual
+copying. The raw token is never stored. Email sending and invite acceptance are
+not implemented, and future acceptance must onboard against the already
+existing organization rather than creating it.
+
 ------------------------------------------------------------------------
 
 # AI Stack

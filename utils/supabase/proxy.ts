@@ -39,16 +39,25 @@ export const updateSession = async (request: NextRequest) => {
   } = await supabase.auth.getUser();
 
   const { pathname } = request.nextUrl;
-  // Match the /provider segment exactly, not a "/provider" prefix, so a future
-  // public route like /providers is not accidentally gated behind auth.
-  const isProtectedRoute =
+  // Match protected segments exactly, not broad prefixes, so future public
+  // routes such as /providers are not accidentally gated behind auth.
+  const isProtectedProviderRoute =
     pathname === "/provider" || pathname.startsWith("/provider/");
+  const isProtectedInternalRoute =
+    pathname === "/internal" ||
+    (pathname.startsWith("/internal/") && pathname !== "/internal/login");
   const isAuthRoute = pathname === "/login" || pathname === "/create-account";
 
   // Optimistic gate: send unauthenticated users away from protected routes.
-  // This is a first line of defense only — pages still verify the session
-  // server-side via the DAL (utils/supabase/dal.ts).
-  if (!user && isProtectedRoute) {
+  // This is authentication-only defense in depth. Internal authorization is
+  // evaluated server-side by requireInternalAdmin(), never in the Proxy.
+  if (!user && isProtectedInternalRoute) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/internal/login";
+    return redirectPreservingCookies(url, supabaseResponse);
+  }
+
+  if (!user && isProtectedProviderRoute) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return redirectPreservingCookies(url, supabaseResponse);

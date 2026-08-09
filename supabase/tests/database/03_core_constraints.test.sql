@@ -46,21 +46,18 @@ values
 insert into public.organizations (
   id,
   name,
-  organization_type,
-  default_communication_channel
+  organization_type
 )
 values
   (
     '81000000-0000-0000-0000-000000000001',
     'Synthetic Constraint Organization A',
-    'clinic',
-    'email'
+    'clinic'
   ),
   (
     '81000000-0000-0000-0000-000000000002',
     'Synthetic Constraint Organization B',
-    'clinic',
-    'email'
+    'clinic'
   );
 
 insert into public.staff_profiles (

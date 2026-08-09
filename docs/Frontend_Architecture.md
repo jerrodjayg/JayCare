@@ -25,6 +25,12 @@ app/
   provider/
     dashboard/
       page.tsx            # /provider/dashboard (dynamic) — protected, server-side auth check
+  internal/
+    layout.tsx            # Public pass-through boundary for internal routes
+    login/                # /internal/login public email/password entry point
+    (protected)/
+      layout.tsx          # UUID-authorized internal shell/sidebar boundary
+      organizations/new/  # /internal/organizations/new protected page
   layout.tsx              # root layout
   page.tsx                # / marketing landing (existing)
   globals.css             # global styles + design tokens (existing)
@@ -38,7 +44,7 @@ utils/
     client.ts             # browser Supabase client (existing)
     server.ts             # server Supabase client, cookie-aware (existing)
     proxy.ts              # updateSession(): refresh session + optimistic route redirects
-    dal.ts                # Data Access Layer: getUser() / requireUser()
+    dal.ts                # DAL: getUser() / requireUser() / requireInternalAdmin()
 
 proxy.ts                  # root Proxy (Next.js "middleware" equivalent) — delegates to updateSession
 .env.example              # required env var template (no secrets)
@@ -125,6 +131,87 @@ every future protected page.
 
 ---
 
+## Internal JayCare authorization
+
+Customer organization access and JayCare internal access are deliberately
+separate authorization systems:
+
+```
+Customer staff: auth.users -> staff_profiles -> organization_members
+Internal staff: auth.users -> internal_admins
+```
+
+`public.internal_admins` contains only an Auth user UUID. A row's existence
+grants internal access; deleting it revokes that access. Runtime authorization
+never compares email addresses, and customer organization roles (including an
+organization `admin`) never grant internal access.
+
+The Proxy performs only an optimistic authentication redirect for protected
+`/internal/*` routes and explicitly leaves `/internal/login` public. Logged-out
+internal-route requests are sent to `/internal/login`. A Next.js route group
+keeps the public login outside the guarded shell without changing URLs:
+`app/internal/(protected)/layout.tsx` calls the server-side DAL guard
+`requireInternalAdmin()` before rendering protected children. The guard
+verifies the Supabase Auth user and calls `public.is_internal_admin()`, which
+derives the current identity from `auth.uid()` and returns only a boolean.
+
+The internal login Server Action authenticates with
+`supabase.auth.signInWithPassword()`, then calls the same zero-argument database
+helper. A `true` result redirects to `/internal/organizations/new`. A false
+result signs out only the current session and returns an access-denied message;
+other devices are not revoked. Failed
+credentials return a generic error, and raw Supabase errors are never sent to
+the browser. An already-authenticated internal admin visiting the login page is
+redirected to the organization page. No email value, role, permission, or
+customer organization membership participates in internal authorization.
+
+Because layouts do not re-run on every client navigation and cannot protect a
+mutation endpoint by themselves, every future internal page data load, Server
+Action, and Route Handler must also call `requireInternalAdmin()` close to the
+privileged work.
+
+The first internal administrator is bootstrapped once by resolving an existing
+Supabase Auth account's email to its UUID in a trusted administrative context.
+The email is not stored in `internal_admins` and is not used after bootstrap.
+
+### Internal organization creation
+
+`/internal/organizations/new` uses the internal sidebar and JayCare design
+tokens. Both the page and its privileged Server Action call
+`requireInternalAdmin()`; the layout remains a shared boundary, not the only
+authorization check.
+
+The creation flow is:
+
+```
+Internal JayCare admin
+  -> requireInternalAdmin()
+  -> validate and normalize every required field
+  -> generate a cryptographically secure raw invite token on the server
+  -> SHA-256 hash the token
+  -> create_organization_with_invite(...) PostgreSQL function
+       -> insert organizations row
+       -> insert organization_invites row with hash only
+       -> commit both, or roll back both
+  -> return the raw /invite/<token> URL once for copying
+```
+
+The database function is a narrow `SECURITY DEFINER` transaction boundary. It
+derives the caller from `auth.uid()` through `is_internal_admin()`, has an empty
+`search_path`, is executable only by `authenticated`, and returns only the new
+organization UUID. Direct browser inserts remain unavailable.
+
+Each rendered form receives a random UUID submission identifier. A private,
+non-browser-readable ledger and transaction-scoped advisory lock make that
+identifier idempotent, so concurrent or replayed action requests cannot create
+another organization or invite. The ledger row commits and rolls back with the
+organization and invite.
+
+The organization exists immediately, before onboarding. Email delivery and the
+invite-acceptance route are not implemented yet; future invite acceptance must
+attach onboarding to the existing organization and must not create it. The raw
+invite token is never stored and does not survive a page refresh.
+
 ## Styling
 
 The app uses a hand-rolled **CSS design-token system** in `app/globals.css`
@@ -151,6 +238,9 @@ See `.env.example`. Copy it to `.env.local` (gitignored) and fill in:
 
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+- `APP_BASE_URL` (server-only origin used to construct the one-time invite URL)
+
+`APP_BASE_URL` must use HTTPS except for loopback local-development origins.
 
 Both are the client-safe **publishable** credentials and are intentionally
 exposed to the browser. The Supabase **secret/service-role** key is not used by
@@ -175,6 +265,10 @@ Manual test checklist (Sprint 1 definition of done):
   refresh.
 - Visiting `/provider/dashboard` while logged out redirects to `/login`.
 - Logging out ends the session and blocks `/provider/dashboard` again.
+- Visit `/internal/login` while logged out and sign in with an internal account.
+- Confirm a UUID listed in `internal_admins` reaches
+  `/internal/organizations/new`, while a valid non-internal account is signed
+  out and denied.
 
 > Note: end-to-end auth testing requires a configured Supabase project and a
 > running dev server; it cannot be exercised from the build alone.

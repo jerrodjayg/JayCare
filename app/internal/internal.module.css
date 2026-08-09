@@ -1,0 +1,407 @@
+.internalShell {
+  min-height: 100vh;
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 10;
+  width: 276px;
+  overflow-y: auto;
+  background: var(--canvas);
+  border-right: 1px solid var(--line);
+}
+
+.logoWrap {
+  display: flex;
+  align-items: center;
+  height: 106px;
+  padding: 0 68px;
+}
+
+.logoWrap img {
+  width: 140px;
+  max-width: none;
+  height: auto;
+}
+
+.sidebarNav {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0 28px;
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  height: 57px;
+  padding: 0 32px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font: 600 14px/1 var(--font-body);
+  text-align: left;
+}
+
+.navItem:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.navItem svg {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+}
+
+.navItemActive {
+  background: var(--surface-card);
+  color: var(--primary);
+}
+
+.main {
+  min-height: 100vh;
+  margin-left: 276px;
+  padding: 164px 56px 112px;
+}
+
+.pageContent {
+  width: 100%;
+  max-width: 852px;
+  margin: 0 auto;
+}
+
+.pageHeader h1 {
+  font-family: var(--font-heading);
+  font-size: 32px;
+  line-height: 1.2;
+  letter-spacing: -0.7px;
+}
+
+.pageHeader p {
+  margin-top: 4px;
+  color: var(--body);
+  font-size: 16px;
+}
+
+.form {
+  margin-top: 76px;
+}
+
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 68px;
+  min-width: 0;
+  border: 0;
+}
+
+.fieldset:disabled {
+  opacity: 0.72;
+}
+
+.formSection {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.formSection h2,
+.inviteCard h2 {
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 1.3;
+  letter-spacing: -0.2px;
+}
+
+.field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field label {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.field input,
+.field select,
+.inviteControl input {
+  width: 100%;
+  height: 52px;
+  padding: 0 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  outline: none;
+  background: var(--canvas);
+  color: var(--ink);
+  font: 500 14px/1 var(--font-body);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.field select {
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--body) 50%),
+    linear-gradient(135deg, var(--body) 50%, transparent 50%);
+  background-position:
+    calc(100% - 20px) 22px,
+    calc(100% - 15px) 22px;
+  background-repeat: no-repeat;
+  background-size: 5px 5px, 5px 5px;
+}
+
+.field input::placeholder,
+.inviteControl input::placeholder,
+.field select:invalid {
+  color: var(--ash);
+}
+
+.field input:focus-visible,
+.field select:focus-visible,
+.inviteControl input:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.field input[aria-invalid="true"],
+.field select[aria-invalid="true"] {
+  border-color: #b3261e;
+}
+
+.fieldError {
+  color: #b3261e;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.twoColumnGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.threeColumnGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.inviteCard {
+  margin-top: 72px;
+  padding: 22px 30px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--canvas);
+  box-shadow: var(--shadow-pin);
+}
+
+.inviteCard > p {
+  margin-top: 8px;
+  color: var(--body);
+  font-size: 13px;
+}
+
+.inviteControl {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 4px 6px 4px 12px;
+}
+
+.linkIcon {
+  color: var(--primary);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.inviteControl input {
+  height: 38px;
+  padding: 0 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  text-overflow: ellipsis;
+}
+
+.inviteControl input:focus-visible {
+  box-shadow: none;
+}
+
+.copyButton,
+.createAnotherButton {
+  height: 34px;
+  padding: 0 16px;
+  border: 1px solid var(--primary);
+  border-radius: var(--r-sm);
+  background: var(--canvas);
+  color: var(--accent-text);
+  font: 700 13px/1 var(--font-body);
+  cursor: pointer;
+}
+
+.copyButton:disabled {
+  border-color: var(--line);
+  color: var(--ash);
+  cursor: not-allowed;
+}
+
+.formMessage,
+.successMessage {
+  margin-top: 18px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.formMessage {
+  color: #b3261e;
+}
+
+.successMessage {
+  color: var(--ok);
+}
+
+.submitButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  height: 54px;
+  margin-top: 56px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--primary);
+  color: var(--on-primary);
+  font: 700 16px/1 var(--font-body);
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    transform 0.15s ease;
+}
+
+.submitButton:not(:disabled):hover {
+  background: var(--primary-pressed);
+}
+
+.submitButton:not(:disabled):active {
+  transform: scale(0.995);
+}
+
+.submitButton:disabled {
+  background: #a9ccfb;
+  cursor: not-allowed;
+}
+
+.createAnotherButton {
+  display: block;
+  min-width: 230px;
+  height: 44px;
+  margin: 16px auto 0;
+}
+
+.copyButton:focus-visible,
+.createAnotherButton:focus-visible,
+.submitButton:focus-visible {
+  outline: 3px solid var(--accent-soft);
+  outline-offset: 2px;
+}
+
+@media (max-width: 980px) {
+  .sidebar {
+    width: 224px;
+  }
+
+  .logoWrap {
+    padding: 0 32px;
+  }
+
+  .navItem {
+    padding: 0 24px;
+  }
+
+  .main {
+    margin-left: 224px;
+    padding: 96px 32px;
+  }
+}
+
+@media (max-width: 720px) {
+  .sidebar {
+    position: sticky;
+    top: 0;
+    width: 100%;
+    height: auto;
+    overflow: hidden;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .logoWrap {
+    height: 68px;
+    padding: 0 20px;
+  }
+
+  .logoWrap img {
+    width: 126px;
+  }
+
+  .sidebarNav {
+    display: none;
+  }
+
+  .main {
+    margin-left: 0;
+    padding: 48px 20px 72px;
+  }
+
+  .form {
+    margin-top: 48px;
+  }
+
+  .fieldset {
+    gap: 52px;
+  }
+
+  .twoColumnGrid,
+  .threeColumnGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .inviteCard {
+    margin-top: 52px;
+    padding: 20px;
+  }
+
+  .inviteControl {
+    grid-template-columns: 24px minmax(0, 1fr);
+  }
+
+  .copyButton {
+    grid-column: 1 / -1;
+    width: 100%;
+    margin-top: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field input,
+  .field select,
+  .submitButton {
+    transition: none;
+  }
+}
+
