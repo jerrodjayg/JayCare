@@ -6,9 +6,14 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:unit": "node --experimental-strip-types --test utils/rag/*.test.ts",
+    "test:db": "supabase test db",
+    "rag:seed": "node --experimental-strip-types --env-file-if-exists=.env.local scripts/rag/seed.ts",
+    "rag:evaluate": "node --experimental-strip-types --env-file-if-exists=.env.local scripts/rag/evaluate.ts"
   },
   "dependencies": {
+    "@huggingface/transformers": "^4.2.0",
     "@supabase/ssr": "^0.12.0",
     "@supabase/supabase-js": "^2.110.0",
     "next": "16.2.9",

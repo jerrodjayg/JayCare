@@ -32,6 +32,9 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+# The template carries placeholders only and is meant to be committed. README
+# and docs/Frontend_Architecture.md both tell you to copy it.
+!.env.example
 
 # vercel
 .vercel
