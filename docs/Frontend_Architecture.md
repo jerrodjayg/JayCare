@@ -25,6 +25,8 @@ app/
   provider/
     dashboard/
       page.tsx            # /provider/dashboard (dynamic) — protected, server-side auth check
+  invite/
+    [token]/              # Public invite lookup + customer account onboarding
   internal/
     layout.tsx            # Public pass-through boundary for internal routes
     login/                # /internal/login public email/password entry point
@@ -207,10 +209,52 @@ identifier idempotent, so concurrent or replayed action requests cannot create
 another organization or invite. The ledger row commits and rolls back with the
 organization and invite.
 
-The organization exists immediately, before onboarding. Email delivery and the
-invite-acceptance route are not implemented yet; future invite acceptance must
-attach onboarding to the existing organization and must not create it. The raw
-invite token is never stored and does not survive a page refresh.
+The organization exists immediately, before onboarding. Email delivery is not
+implemented. The raw invite token is never stored and does not survive a page
+refresh.
+
+### Customer organization invite acceptance
+
+`/invite/[token]` is public so a logged-out recipient can open it. The dynamic
+page validates the base64url token shape and hashes the raw token with SHA-256
+in server-only code. `public.get_organization_invite(...)` receives only the
+digest and returns only the existing organization name and invited recipient
+email. Neither value comes from query parameters or editable form fields.
+
+The form collects first name, last name, phone number, password, and password
+confirmation. Its Server Action resolves the invite again, then first attempts
+`signInWithPassword()` with the database-resolved invited email. That safely
+supports an existing Auth account when the recipient supplies its password. If
+sign-in fails, the action attempts `signUp()` with the same database-resolved
+email. Supabase deliberately obscures whether a no-session signup response is a
+new, confirmation-pending account or an existing account whose password was
+incorrect, so the page gives both safe next steps without disclosing account
+existence. With email confirmation enabled, the recipient confirms a new
+account, returns to the same link, and signs in with the password they chose.
+
+After Supabase Auth establishes the session,
+`public.accept_organization_invite(...)` locks and revalidates the invite,
+derives the caller from `auth.uid()`, compares the corresponding `auth.users`
+email to `organization_invites.recipient_email`, preserves an existing staff
+profile or creates one when absent, inserts one `admin` organization
+membership, and deletes the invite in one PostgreSQL transaction. A duplicate
+membership is rejected without consuming the invite. Invites expire seven days
+after creation; lookup and acceptance both reject an expired row. After
+success, the same link no longer resolves and the user is redirected to
+`/provider/dashboard`.
+
+The Auth API cannot participate in the PostgreSQL transaction. If Auth account
+creation succeeds but database finalization fails, the invite remains and the
+authenticated user can retry. Invite acceptance never creates an organization
+and never writes `internal_admins`; customer access remains UUID-based through
+`staff_profiles` and `organization_members`.
+
+The high-entropy invite URL is itself the onboarding bearer credential and is
+expected to be delivered only to the invited recipient. The route sends
+`Referrer-Policy: no-referrer` and `Cache-Control: private, no-store, max-age=0`.
+Production proxy, hosting, and observability configuration must also redact
+`/invite/*` request paths because application response headers cannot prevent an
+upstream access logger from recording the initial URL.
 
 ## Styling
 

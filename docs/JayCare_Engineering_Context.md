@@ -126,9 +126,26 @@ scoped PostgreSQL function inserts the organization and the associated
 `organization_invites` hash in one transaction; either both rows commit or both
 roll back. A private UUID idempotency ledger prevents concurrent or replayed
 form submissions from inserting duplicates. Only the raw `/invite/<token>` URL is returned once for manual
-copying. The raw token is never stored. Email sending and invite acceptance are
-not implemented, and future acceptance must onboard against the already
-existing organization rather than creating it.
+copying. The raw token is never stored. Email sending is a separate concern;
+the organization already exists before the recipient opens the invite.
+
+The customer onboarding route is `/invite/[token]`. It validates and SHA-256
+hashes the raw URL token on the server, then calls a narrow lookup function that
+returns only the existing organization name and
+`organization_invites.recipient_email`. Unused invites expire after seven days.
+The recipient either signs into an
+existing Supabase Auth account with that invited email or creates a new account
+with it; the browser cannot submit a replacement email or organization ID. An
+authenticated transaction function rechecks `auth.uid()` against the invited
+email in `auth.users`, creates `staff_profiles` when absent, inserts an `admin`
+`organization_members` row, and deletes the invite. The app-table mutations and
+invite deletion are atomic. Supabase Auth is an unavoidable outer transaction
+boundary, so a failed database finalization preserves the invite for retry.
+Successful recipients enter `/provider/dashboard`. This customer membership
+flow never creates an organization and never grants `internal_admins` access.
+The invite URL is the bearer proof used for onboarding; the route prevents
+referrer and browser-cache disclosure, while production request logging must
+redact `/invite/*` paths.
 
 ------------------------------------------------------------------------
 

@@ -1,0 +1,355 @@
+.page {
+  min-height: 100vh;
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+
+.header {
+  height: 80px;
+  border-bottom: 1px solid var(--line);
+  background: var(--canvas);
+  box-shadow: var(--shadow-nav);
+}
+
+.headerInner {
+  display: flex;
+  align-items: center;
+  width: min(100% - 48px, 1560px);
+  height: 100%;
+  margin: 0 auto;
+}
+
+.headerInner img {
+  width: 164px;
+  height: auto;
+}
+
+.main {
+  min-height: calc(100vh - 80px);
+  padding: 72px 24px 140px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(234, 244, 255, 0.96), transparent 42%),
+    var(--surface-soft);
+}
+
+.inviteIntro {
+  width: min(100%, 758px);
+  margin: 0 auto;
+  text-align: center;
+}
+
+.inviteIcon {
+  display: grid;
+  width: 112px;
+  height: 112px;
+  margin: 0 auto 20px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--canvas);
+}
+
+.inviteIcon svg {
+  width: 52px;
+  height: 52px;
+  stroke: var(--accent);
+  stroke-width: 2.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.inviteIntro h1 {
+  font-family: var(--font-heading);
+  font-size: 28px;
+  letter-spacing: -0.4px;
+}
+
+.organizationName {
+  margin-top: 14px;
+  color: var(--accent);
+  font-family: var(--font-heading);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.supportingText {
+  margin-top: 14px;
+  color: var(--body);
+  font-size: 14px;
+}
+
+.emailCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: 56px;
+  padding: 16px 60px;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: var(--surface-card);
+  text-align: left;
+}
+
+.emailCard span {
+  color: var(--body);
+  font-size: 12px;
+}
+
+.emailCard strong {
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.accountCard,
+.invalidCard {
+  margin-top: 40px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--canvas);
+  box-shadow: var(--shadow-pin);
+}
+
+.accountCard {
+  padding: 68px 44px 76px;
+  text-align: left;
+}
+
+.accountCard h2 {
+  font-family: var(--font-body);
+  font-size: 17px;
+  letter-spacing: -0.2px;
+}
+
+.form {
+  margin-top: 30px;
+}
+
+.form fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-width: 0;
+  border: 0;
+}
+
+.form fieldset:disabled {
+  opacity: 0.72;
+}
+
+.field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field label {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.field input {
+  width: 100%;
+  height: 48px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  outline: none;
+  background: var(--canvas);
+  color: var(--ink);
+  font: 500 13px/1 var(--font-body);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.field input::placeholder {
+  color: var(--ash);
+}
+
+.field input:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.field input[aria-invalid="true"] {
+  border-color: #b3261e;
+}
+
+.fieldError {
+  color: #b3261e;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.passwordRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(190px, 1fr);
+  gap: 24px;
+  align-items: center;
+}
+
+.passwordFields {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.passwordChecklist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--body);
+  font-size: 12px;
+  list-style: none;
+}
+
+.passwordChecklist li {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  align-items: start;
+}
+
+.passwordChecklist li span {
+  color: var(--ash);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.passwordChecklist .requirementMet span {
+  color: var(--ok);
+}
+
+.formMessage,
+.statusMessage {
+  margin-top: 22px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.formMessage {
+  color: #b3261e;
+}
+
+.statusMessage {
+  color: var(--accent-text);
+}
+
+.submitButton {
+  width: calc(100% - 132px);
+  height: 48px;
+  margin: 40px 66px 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font: 700 14px/1 var(--font-body);
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    transform 0.15s ease;
+}
+
+.submitButton:not(:disabled):hover {
+  background: var(--primary-pressed);
+}
+
+.submitButton:not(:disabled):active {
+  transform: scale(0.995);
+}
+
+.submitButton:disabled {
+  background: #a9ccfb;
+  cursor: not-allowed;
+}
+
+.submitButton:focus-visible {
+  outline: 3px solid var(--accent-soft);
+  outline-offset: 2px;
+}
+
+.terms {
+  margin-top: 48px;
+  color: var(--body);
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.terms span {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.invalidCard {
+  padding: 52px 40px;
+}
+
+.invalidCard p {
+  margin-top: 12px;
+  color: var(--body);
+  font-size: 14px;
+}
+
+@media (max-width: 720px) {
+  .header {
+    height: 68px;
+  }
+
+  .headerInner {
+    width: min(100% - 40px, 1560px);
+  }
+
+  .headerInner img {
+    width: 140px;
+  }
+
+  .main {
+    min-height: calc(100vh - 68px);
+    padding: 48px 20px 80px;
+  }
+
+  .inviteIcon {
+    width: 92px;
+    height: 92px;
+  }
+
+  .inviteIntro h1,
+  .organizationName {
+    font-size: 24px;
+  }
+
+  .emailCard {
+    margin-top: 40px;
+    padding: 16px 20px;
+  }
+
+  .accountCard {
+    padding: 40px 22px 52px;
+  }
+
+  .passwordRow {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .submitButton {
+    width: 100%;
+    margin-right: 0;
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field input,
+  .submitButton {
+    transition: none;
+  }
+}

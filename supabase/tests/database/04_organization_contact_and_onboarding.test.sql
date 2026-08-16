@@ -128,8 +128,14 @@ select is(
       and attribute.attnum > 0
       and not attribute.attisdropped
   ),
-  array['id', 'organization_id', 'recipient_email', 'invite_token_hash']::name[],
-  'organization_invites has exactly the four MVP columns'
+  array[
+    'id',
+    'organization_id',
+    'recipient_email',
+    'invite_token_hash',
+    'expires_at'
+  ]::name[],
+  'organization_invites has only the MVP identity, token, and expiry columns'
 );
 select ok(
   exists (
