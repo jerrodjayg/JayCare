@@ -41,15 +41,32 @@ export const buildSystemPrompt = (): string =>
 const escapeCitationMarkers = (text: string): string =>
   text.replace(/\[\s*S\s*(\d{1,2})\s*\]/gi, "(S$1)");
 
+/**
+ * Neutralizes free text before it is rendered into an origin label.
+ *
+ * `source_type` and `title` are both operator-supplied columns constrained only
+ * to be non-blank, so both are untrusted in exactly the way `content` is.
+ * Escaping citation markers is not sufficient on its own here, because the
+ * origin label is structural: it sits on the line that opens a block, so a value
+ * carrying a newline can close its own line and write a complete, well-formed
+ * `[S#]` block beneath itself. The model then sees a source that never existed,
+ * and the marker it cites resolves to a real in-scope chunk about something
+ * else — fabricated text wearing authentic provenance. Collapsing whitespace
+ * removes the ability to break the line; escaping removes the marker itself.
+ */
+const sanitizeOriginLabel = (text: string): string =>
+  escapeCitationMarkers(text).replace(/\s+/g, " ").trim();
+
 /** Renders retrieved chunks as labelled context. The label index is 1-based and
  *  positional: label i corresponds to chunks[i - 1]. */
 export const buildContextBlock = (chunks: RetrievedChunk[]): string =>
   chunks
     .map((chunk, index) => {
+      const sourceType = sanitizeOriginLabel(chunk.sourceType);
       const origin =
         chunk.sourceScope === "visit"
-          ? `This patient's visit — ${chunk.sourceType}`
-          : `${escapeCitationMarkers(chunk.title ?? "Organization information")} — ${chunk.sourceType}`;
+          ? `This patient's visit — ${sourceType}`
+          : `${sanitizeOriginLabel(chunk.title ?? "Organization information")} — ${sourceType}`;
       return `[S${index + 1}] (${origin})\n${escapeCitationMarkers(chunk.content)}`;
     })
     .join("\n\n");

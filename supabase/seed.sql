@@ -34,6 +34,17 @@
 -- the one stack it existed to allow. If a future CLI stops setting this GUC the
 -- comparison fails closed and seeding stops with the message below, which is the
 -- correct direction to fail in.
+--
+-- The transaction is what makes the guard binding, and it is not optional. A
+-- raised exception only stops the *statement*; it does not stop the *file*.
+-- `psql -f seed.sql` without ON_ERROR_STOP prints the error and carries on to
+-- create the accounts anyway, which is the exact disaster this guard exists to
+-- prevent and the most likely way someone loads fixtures into a database that
+-- is not the CLI stack. Inside a transaction the failed guard poisons it, every
+-- statement below dies with 25P02, and `commit` degrades to a rollback. That
+-- holds no matter which client runs the file or which flags it was given.
+begin;
+
 do $guard$
 declare
   local_development_jwt_secret constant text :=
@@ -485,3 +496,5 @@ Lakeview Urgent Care accepts walk-in patients and does not require an appointmen
     now(),
     '44444444-4444-4444-8444-444444444444'
   );
+
+commit;

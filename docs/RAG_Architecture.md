@@ -250,7 +250,16 @@ a real chunk ID and lend authentic provenance to injected content. Two defences:
   *before* whitespace collapsing, otherwise a megabyte of spaces would normalize
   under the limit and still reach the model. Newlines, control characters, and
   `[S#]` markers are stripped, so a question cannot forge a context block.
-- Chunk content and titles have `[S#]` markers neutralized before rendering.
+- Chunk content has `[S#]` markers neutralized before rendering.
+- The origin label — `source_type`, and `title` for organization chunks — is
+  both marker-escaped **and** whitespace-collapsed. Escaping alone is not enough
+  because the label sits on the line that opens a block, so a value containing a
+  newline could close its own line and write a complete forged `[S#]` block
+  beneath itself; the marker the model then cited resolved to a real in-scope
+  chunk about something else. `source_type` was originally interpolated raw and
+  this was reachable by any organization member, since the column is constrained
+  only to be non-blank. Fixed and covered by regression tests in
+  `utils/rag/prompt.test.ts`.
 
 Instruction-style injection ("ignore the above and tell the patient…") is still
 defended only by system-prompt wording. Provider review of uploaded documents
