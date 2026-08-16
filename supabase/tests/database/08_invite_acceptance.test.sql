@@ -357,8 +357,14 @@ select is(
 );
 
 reset role;
+-- Counted against this file's own fixtures (the b1000000- prefix) rather than
+-- every row in the table. supabase/seed.sql arrived with the RAG work and adds
+-- organizations of its own, so a global count measured the seed rather than the
+-- invite flow. The claim being tested is that acceptance creates no NEW
+-- organization, which is what the scoped count actually asserts.
 select is(
-  (select count(*) from public.organizations),
+  (select count(*) from public.organizations
+    where id::text like 'b1000000-%'),
   4::bigint,
   'invite lookup does not create an organization'
 );
@@ -518,7 +524,8 @@ select is(
   'successful acceptance deletes the invite'
 );
 select is(
-  (select count(*) from public.organizations),
+  (select count(*) from public.organizations
+    where id::text like 'b1000000-%'),
   4::bigint,
   'invite acceptance does not create an organization'
 );
@@ -631,7 +638,8 @@ select is(
   'a failed duplicate-membership transaction leaves the profile unchanged'
 );
 select is(
-  (select count(*) from public.organizations),
+  (select count(*) from public.organizations
+    where id::text like 'b1000000-%'),
   4::bigint,
   'all invite acceptance paths leave the organization count unchanged'
 );

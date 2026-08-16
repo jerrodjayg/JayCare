@@ -1,0 +1,245 @@
+// Scoped similarity retrieval.
+//
+// SERVER ONLY.
+//
+// question -> embedding -> scoped vector search -> ranked evidence
+//
+// Intentionally single-stage. The cited paper found its medical reranker gave
+// inconsistent gains for real computational cost, so the baseline is plain
+// embedding similarity and a reranker is only justified if our own evaluation
+// numbers demand one.
+//
+// Two isolation layers apply to every search: RLS on the caller's client blocks
+// other organizations, and the search functions require exact
+// organization/patient/visit predicates, which is what stops one visit's chunks
+// leaking into another visit's answer inside the same organization.
+
+import {
+  retrievalConfig,
+  sourcePriority,
+} from "./config.ts";
+import { getEmbeddingProvider, type EmbeddingProvider } from "./embeddings.ts";
+import type { RagClient, VisitScope } from "./ingest.ts";
+
+export type SourceScope = "visit" | "organization";
+
+export type RetrievedChunk = {
+  chunkId: string;
+  sourceScope: SourceScope;
+  /** visit_sources.id or organization_sources.id — the parent document. */
+  sourceId: string;
+  sourceType: string;
+  title: string | null;
+  content: string;
+  chunkIndex: number;
+  /** Raw cosine similarity from pgvector, before priority weighting. */
+  similarity: number;
+  /** Similarity after the visit-first weighting used for cross-source ordering. */
+  rankingScore: number;
+};
+
+export type RetrievalOptions = {
+  visitTopK: number;
+  organizationTopK: number;
+  minimumSimilarity: number;
+  groundingSimilarityFloor: number;
+  contextCharacterBudget: number;
+  maximumContextChunks: number;
+};
+
+export type RetrievalResult = {
+  /** The validated, normalized question. Generation MUST use this rather than
+   *  the caller's raw string, which is neither length-bounded nor stripped of
+   *  newlines and forged [S#] markers. */
+  normalizedQuestion: string;
+  chunks: RetrievedChunk[];
+  /** False when nothing cleared the grounding floor. The generator must refuse
+   *  rather than answer when this is false. */
+  isSupported: boolean;
+  /** Best raw similarity among the chunks actually sent to the model. This is
+   *  what grounding is judged on. */
+  bestSimilarity: number;
+  /** Best raw similarity among everything retrieved, including chunks dropped
+   *  by the budget. Evaluation only — never use it to judge grounding. */
+  bestCandidateSimilarity: number;
+  embeddingModel: string;
+  /** Everything retrieved before budget truncation, for evaluation only. */
+  candidates: RetrievedChunk[];
+};
+
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const MAXIMUM_QUESTION_CHARACTERS = 1000;
+
+const assertUuid = (value: string, label: string): void => {
+  if (!UUID_PATTERN.test(value)) {
+    throw new Error(`Invalid ${label}.`);
+  }
+};
+
+/**
+ * Server-side validation of the only caller-controlled free text in the pipeline.
+ *
+ * The length check runs on the RAW input, before whitespace is collapsed.
+ * Checking afterwards would let `"a" + " ".repeat(200_000) + "b"` normalize to
+ * three characters and pass, while the untouched payload went on to the model.
+ *
+ * Newlines are collapsed and citation markers are neutralized so a question can
+ * never forge a context block or a source label in the prompt.
+ */
+export const normalizeQuestion = (raw: string): string => {
+  if (raw.length > MAXIMUM_QUESTION_CHARACTERS) {
+    throw new Error("Question is too long.");
+  }
+  const question = raw
+    .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, " ")
+    .replace(/\[\s*S\s*(\d{1,2})\s*\]/gi, "(S$1)")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (question === "") {
+    throw new Error("Question must not be blank.");
+  }
+  return question;
+};
+
+/**
+ * Retrieves the strongest relevant evidence for a patient question.
+ *
+ * Visit-specific chunks receive a scoring bonus so a patient's own discharge
+ * instructions outrank the clinic's general leaflet at comparable similarity —
+ * but as a weight rather than a hard ordering, so a decisively better
+ * organization match (a phone number, say) can still win.
+ */
+export const retrieveContext = async (
+  supabase: RagClient,
+  scope: VisitScope,
+  question: string,
+  settings: {
+    overrides?: Partial<RetrievalOptions>;
+    /** Overrides the configured provider. Lets the evaluation harness score two
+     *  embedding models against one corpus, and lets tests run without loading
+     *  a model at all. */
+    provider?: EmbeddingProvider;
+  } = {},
+): Promise<RetrievalResult> => {
+  assertUuid(scope.organizationId, "organization id");
+  assertUuid(scope.patientId, "patient id");
+  assertUuid(scope.visitId, "visit id");
+
+  const options: RetrievalOptions = { ...retrievalConfig, ...(settings.overrides ?? {}) };
+  const normalizedQuestion = normalizeQuestion(question);
+  const provider = settings.provider ?? getEmbeddingProvider();
+  const queryEmbedding = JSON.stringify(await provider.embedQuery(normalizedQuestion));
+
+  const [visitMatches, organizationMatches] = await Promise.all([
+    supabase.rpc("match_document_chunks", {
+      p_organization_id: scope.organizationId,
+      p_patient_id: scope.patientId,
+      p_visit_id: scope.visitId,
+      p_query_embedding: queryEmbedding,
+      p_embedding_model: provider.modelId,
+      p_match_count: options.visitTopK,
+      p_min_similarity: options.minimumSimilarity,
+    }),
+    supabase.rpc("match_organization_chunks", {
+      p_organization_id: scope.organizationId,
+      p_query_embedding: queryEmbedding,
+      p_embedding_model: provider.modelId,
+      p_match_count: options.organizationTopK,
+      p_min_similarity: options.minimumSimilarity,
+    }),
+  ]);
+
+  if (visitMatches.error) {
+    throw new Error(`Visit retrieval failed: ${visitMatches.error.code ?? "unknown"}.`);
+  }
+  if (organizationMatches.error) {
+    throw new Error(
+      `Organization retrieval failed: ${organizationMatches.error.code ?? "unknown"}.`,
+    );
+  }
+
+  const candidates: RetrievedChunk[] = [
+    ...(visitMatches.data ?? []).map(
+      (row: {
+        chunk_id: string;
+        visit_source_id: string;
+        source_type: string;
+        content: string;
+        chunk_index: number;
+        similarity: number;
+      }): RetrievedChunk => ({
+        chunkId: row.chunk_id,
+        sourceScope: "visit",
+        sourceId: row.visit_source_id,
+        sourceType: row.source_type,
+        title: null,
+        content: row.content,
+        chunkIndex: row.chunk_index,
+        similarity: row.similarity,
+        rankingScore: row.similarity * sourcePriority.visit,
+      }),
+    ),
+    ...(organizationMatches.data ?? []).map(
+      (row: {
+        chunk_id: string;
+        organization_source_id: string;
+        source_type: string;
+        title: string;
+        content: string;
+        chunk_index: number;
+        similarity: number;
+      }): RetrievedChunk => ({
+        chunkId: row.chunk_id,
+        sourceScope: "organization",
+        sourceId: row.organization_source_id,
+        sourceType: row.source_type,
+        title: row.title,
+        content: row.content,
+        chunkIndex: row.chunk_index,
+        similarity: row.similarity,
+        rankingScore: row.similarity * sourcePriority.organization,
+      }),
+    ),
+  ].sort((left, right) => right.rankingScore - left.rankingScore);
+
+  // Data minimization: the model receives only what fits both budgets.
+  // `continue` rather than `break` so an oversized chunk does not end packing —
+  // a smaller, still-relevant chunk behind it can fill the remaining budget.
+  const selected: RetrievedChunk[] = [];
+  let usedCharacters = 0;
+  for (const chunk of candidates) {
+    if (selected.length >= options.maximumContextChunks) break;
+    if (usedCharacters + chunk.content.length > options.contextCharacterBudget) continue;
+    selected.push(chunk);
+    usedCharacters += chunk.content.length;
+  }
+
+  // Grounding is judged over the chunks that ACTUALLY REACH THE MODEL, not over
+  // everything retrieved. Judging on candidates would let a strong chunk that
+  // was dropped for exceeding the character budget vouch for an answer written
+  // entirely from weaker evidence that survived.
+  //
+  // It is judged on raw similarity, never the priority-weighted score, so the
+  // visit bonus cannot promote weak evidence over the floor and turn a
+  // should-refuse question into a confident answer.
+  const bestSimilarity = selected.reduce(
+    (best, chunk) => Math.max(best, chunk.similarity),
+    0,
+  );
+  const bestCandidateSimilarity = candidates.reduce(
+    (best, chunk) => Math.max(best, chunk.similarity),
+    0,
+  );
+
+  return {
+    normalizedQuestion,
+    chunks: selected,
+    isSupported: bestSimilarity >= options.groundingSimilarityFloor,
+    bestSimilarity,
+    bestCandidateSimilarity,
+    embeddingModel: provider.modelId,
+    candidates,
+  };
+};

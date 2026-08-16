@@ -12,6 +12,10 @@
     "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "isolatedModules": true,
+    // The RAG modules and dev scripts import each other with explicit .ts
+    // specifiers so Node's type stripping can run them directly, with no
+    // transpile step and no extra tooling dependency. Legal because noEmit.
+    "allowImportingTsExtensions": true,
     "jsx": "react-jsx",
     "incremental": true,
     "plugins": [

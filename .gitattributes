@@ -1,0 +1,15 @@
+# Source files must never be auto-classified as binary.
+#
+# A stray control byte in a regex character class once made
+# utils/rag/retrieval.ts undiffable: `git diff` reported "Binary files differ"
+# and `git grep` skipped it entirely. That file carries the tenant-isolation
+# scoping, so it was invisible to code review and to secret scanning, and every
+# future edit to it would have been too. Marking these types as text keeps a
+# single bad byte from silently removing a file from review.
+*.ts   text diff
+*.tsx  text diff
+*.js   text diff
+*.jsx  text diff
+*.sql  text diff
+*.md   text diff
+*.json text diff

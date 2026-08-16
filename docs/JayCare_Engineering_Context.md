@@ -167,45 +167,67 @@ Claude should never answer without retrieved context.
 
 # Retrieval Augmented Generation (RAG)
 
-Two retrieval sources are combined before every AI request.
+See **`docs/RAG_Onboarding.md`** for a plain-language walkthrough and local setup
+instructions (Docker, Ollama, seeding, evaluation) — start there if you have not
+worked on this pipeline before. See **`docs/RAG_Architecture.md`** for the full
+design, the isolation model, evaluation methodology, and known weaknesses. This
+section is the summary.
 
-## Visit Context
+## Retrieval sources (current reality)
 
--   Visit notes
--   Diagnoses
--   Medications
--   Test results
--   Imaging
--   Follow-up instructions
--   Discharge information
+There are **no structured clinical tables** — no diagnoses, medications, test
+results, or imaging tables exist. Every clinical fact reaches retrieval as
+unstructured text through one of three routes:
 
-## Provider Knowledge
+1.  **Visit documents** — `visit_sources.source_text` (discharge instructions,
+    visit notes) chunked into `document_chunks`.
+2.  **Visit summary** — `summaries.content`, mirrored into a `visit_sources` row
+    with `source_type = 'visit_summary'` and chunked like any other document.
+    The mirror exists because `message_sources` can only cite chunk IDs, so an
+    unchunked summary could not be cited.
+3.  **Approved organization knowledge** — `organization_sources` chunked into
+    `organization_chunks`. Only rows with `approved_at` set are retrievable.
 
--   Clinic policies
--   Educational material
--   Medication guidance
--   Care instructions
--   Internal documentation
+An earlier draft of this document listed structured diagnosis/medication/imaging
+sources as if they existed. They do not, and nothing is planned in this task.
 
-Pipeline:
+## Pipeline
 
-User Question
+```text
+patient question
+  -> embed query (local bge-small-en-v1.5 by default; provider is swappable)
+  -> match_document_chunks      scoped to organization + patient + visit
+   + match_organization_chunks  scoped to organization, approved only
+  -> rank (visit evidence weighted above organization evidence)
+  -> insufficient evidence? refuse WITHOUT calling a model
+  -> otherwise: model -> grounded answer + [S#] citations -> chunk IDs
+```
 
-↓
+The generation model is pluggable (`ollama` locally, `anthropic` for Claude).
+Claude is used **only for generation** — it is not the embedding provider.
 
-Retrieve Visit Context
+## Non-negotiables
 
--   
+-   RLS blocks cross-organization access, but does **not** prevent mixing two
+    visits within one organization. Retrieval must always filter
+    `organization_id`, `patient_id`, and `visit_id` explicitly.
+-   There is no service-role client in this repository, and there should not be.
+-   When retrieval finds insufficient evidence the system refuses rather than
+    answers. The refusal path is enforced in code — no model is called at all
+    when the floor is not cleared — but **measurement has shown the floor does
+    not actually fire.** On the evaluation corpus, unanswerable questions score
+    0.618–0.671 while correctly answered ones start at 0.490, so no threshold
+    separates them and every observed refusal came from the model honouring its
+    instructions. Treat "the code refuses" as an unproven claim until a real
+    support check replaces the floor. See `docs/RAG_Architecture.md` §12.
 
-Retrieve Provider Knowledge
+## Measured status (2026-08-16)
 
-↓
-
-Claude
-
-↓
-
-Grounded Response
+Executed against the local stack with `bge-small-en-v1.5` and
+`ollama:qwen2.5:7b-instruct`: recall@K 100%, MRR 0.731, grounding 12/12,
+**0 leaks**, 4/4 isolation probes pass, 289 pgTAP assertions pass. The corpus is
+nine synthetic sources, which is enough to prove isolation and not enough to tune
+retrieval.
 
 ------------------------------------------------------------------------
 
