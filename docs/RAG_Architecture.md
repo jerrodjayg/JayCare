@@ -281,7 +281,7 @@ scripts refuse to run against a non-loopback Supabase host — they log retrieve
 content and use fixture credentials that are committed to Git. If a script can retrieve a row, a real
 staff session could too — which is what makes the isolation results meaningful.
 
-`supabase/tests/database/08_rag_retrieval.test.sql` gives every fixture chunk the
+`supabase/tests/database/09_rag_retrieval.test.sql` gives every fixture chunk the
 **identical** embedding `[1,0,0]`, so every chunk is a perfect match and nothing
 can be excluded by ranking. A chunk that must not be returned can only be
 excluded by scoping. It asserts, among other things, that a member of one

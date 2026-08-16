@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test:unit": "node --experimental-strip-types --test utils/rag/*.test.ts",
+    "test:invite": "node --experimental-strip-types tests/invite-validation.test.ts",
     "test:db": "supabase test db",
     "rag:seed": "node --experimental-strip-types --env-file-if-exists=.env.local scripts/rag/seed.ts",
     "rag:evaluate": "node --experimental-strip-types --env-file-if-exists=.env.local scripts/rag/evaluate.ts"

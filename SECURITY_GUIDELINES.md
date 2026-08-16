@@ -195,6 +195,42 @@ the other rows. This identifier is not an authorization credential. Invite URLs
 must use HTTPS outside loopback local development because the raw token is a
 bearer credential.
 
+### Customer organization invite acceptance
+
+`/invite/[token]` treats the raw URL token as a bearer credential. The token is
+validated and SHA-256 hashed only in server-side code; it must never be logged,
+stored in browser storage, placed in analytics, or persisted in the database.
+The public lookup function receives only the digest and returns only the
+organization name and invited recipient email. It never returns the digest.
+The route applies `Referrer-Policy: no-referrer` and a private `no-store` cache
+policy. Hosting, reverse-proxy, CDN, and observability access logs must redact
+`/invite/*` paths because response headers cannot redact the original request
+line upstream. Unused invite rows expire seven days after creation, and both
+lookup and acceptance enforce that deadline.
+
+The form does not accept an email or organization ID. Supabase Auth sign-in or
+signup always uses `organization_invites.recipient_email` resolved from the
+token. Before membership creation, the authenticated transaction function
+derives the caller from `auth.uid()` and independently compares the normalized
+`auth.users.email` with the invite's recipient email. This email comparison is
+one-time invite ownership validation; ongoing customer authorization remains
+UUID-based through `organization_members`.
+
+Possession of the 256-bit emailed invite URL is the onboarding proof for the
+recipient address; `auth.users.email` matching binds the resulting UUID to that
+invitation but is not described as an independent inbox challenge. Environments
+that enable Supabase email confirmation add a second inbox-control step. Because
+Supabase obscures existing-user signup responses, the UI must not claim that a
+no-session response proves a new account exists.
+
+Profile creation, `admin` membership insertion, and invite deletion occur in a
+single narrow `SECURITY DEFINER` function with an empty `search_path` and
+execute permission only for `authenticated`. The function locks the invite,
+does not accept a caller UUID, rejects duplicate membership, and never writes
+`internal_admins`. Supabase Auth account creation is outside the PostgreSQL
+transaction; on database failure, the invite remains available for a safe
+retry. Successful acceptance deletes the invite, making replay fail.
+
 ---
 
 ## 5. Login abuse prevention
