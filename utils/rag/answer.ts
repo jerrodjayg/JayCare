@@ -313,7 +313,7 @@ export const answerPatientQuestion = async (
  * staff retain a direct INSERT grant on message_sources, so a client bypassing
  * this function could still store a citation pointing at another visit's chunk.
  * Closing that needs a database-level constraint or trigger plus removal of the
- * direct grant — see docs/RAG_Architecture.md known weakness 6.
+ * direct grant — see docs/RAG_Architecture.md known weakness 7.
  *
  * Not transactional: the message is inserted before its citations, so a failure
  * in between leaves a stored answer with no provenance. Moving both writes into

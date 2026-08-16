@@ -29,7 +29,13 @@
 -- currently lands in public, but Supabase recommends installing extensions into
 -- `extensions`, and there the migration would fail with "type vector does not
 -- exist". Pinning the session path makes this migration independent of that.
-set local search_path = pg_catalog, public, extensions;
+--
+-- Plain SET, not SET LOCAL: the CLI applies migration files outside an explicit
+-- transaction block, where SET LOCAL raises "SET LOCAL can only be used in
+-- transaction blocks" (25P01) and silently does nothing. The pin is released at
+-- the end of this file so it cannot leak into a later migration on the same
+-- connection.
+set search_path = pg_catalog, public, extensions;
 
 alter table public.organization_sources
   add column approved_at timestamptz,
@@ -366,3 +372,7 @@ grant execute
     double precision
   )
   to authenticated;
+
+-- Release the session pin set at the top of this file so it cannot affect any
+-- migration applied afterwards on the same connection.
+reset search_path;

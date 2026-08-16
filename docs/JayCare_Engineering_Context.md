@@ -193,7 +193,21 @@ Claude is used **only for generation** — it is not the embedding provider.
     `organization_id`, `patient_id`, and `visit_id` explicitly.
 -   There is no service-role client in this repository, and there should not be.
 -   When retrieval finds insufficient evidence the system refuses rather than
-    answers. This is enforced in code, not left to the model.
+    answers. The refusal path is enforced in code — no model is called at all
+    when the floor is not cleared — but **measurement has shown the floor does
+    not actually fire.** On the evaluation corpus, unanswerable questions score
+    0.618–0.671 while correctly answered ones start at 0.490, so no threshold
+    separates them and every observed refusal came from the model honouring its
+    instructions. Treat "the code refuses" as an unproven claim until a real
+    support check replaces the floor. See `docs/RAG_Architecture.md` §12.
+
+## Measured status (2026-08-16)
+
+Executed against the local stack with `bge-small-en-v1.5` and
+`ollama:qwen2.5:7b-instruct`: recall@K 100%, MRR 0.731, grounding 12/12,
+**0 leaks**, 4/4 isolation probes pass, 289 pgTAP assertions pass. The corpus is
+nine synthetic sources, which is enough to prove isolation and not enough to tune
+retrieval.
 
 ------------------------------------------------------------------------
 

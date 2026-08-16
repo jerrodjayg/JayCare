@@ -22,15 +22,30 @@
 -- committed to Git. That is acceptable for a throwaway local database and
 -- unacceptable anywhere else, and `supabase db reset --linked` would happily
 -- apply it to a hosted project. Refuse to run unless this is a local instance.
+--
+-- Identified by the JWT secret rather than by network address. The Supabase CLI
+-- ships this exact secret in every local stack; it is published in the CLI
+-- documentation and is identical on every developer machine, which is precisely
+-- what makes it a safe fingerprint and a catastrophic production secret. A
+-- hosted project has its own unique value, so the comparison fails there.
+--
+-- An address check was tried first and was simply wrong: the local database
+-- answers on a Docker bridge address (172.18.0.2), not loopback, so it rejected
+-- the one stack it existed to allow. If a future CLI stops setting this GUC the
+-- comparison fails closed and seeding stops with the message below, which is the
+-- correct direction to fail in.
 do $guard$
+declare
+  local_development_jwt_secret constant text :=
+    'super-secret-jwt-token-with-at-least-32-characters-long';
 begin
-  if inet_server_addr() is not null
-    and not (inet_server_addr() << inet '127.0.0.0/8')
-    and not (inet_server_addr() = inet '::1')
+  if coalesce(current_setting('app.settings.jwt_secret', true), '')
+     <> local_development_jwt_secret
   then
     raise exception
       'supabase/seed.sql creates fixture login accounts and must only run against a local database'
-      using hint = 'Refusing to seed a non-loopback server.';
+      using hint =
+        'Refusing to seed: this is not the Supabase CLI local development stack.';
   end if;
 end;
 $guard$;

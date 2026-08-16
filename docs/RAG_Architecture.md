@@ -13,14 +13,14 @@ assistant is built, why it is built that way, and what is still unproven.
 | Stage | State | Verified how |
 | --- | --- | --- |
 | Chunking | Implemented | 17 unit tests (`npm run test:unit`) |
-| Embeddings (local model) | Implemented | Model loads, returns 384-d normalized vectors |
-| Ingestion | Implemented | Not yet run against a database |
-| Similarity search functions | Implemented | Not yet run against a database |
-| Retrieval ranking / budgeting | Implemented | 15 unit tests against a fake client |
-| Grounding and refusal | Implemented | 6 unit tests against a fake client |
+| Embeddings (local model) | Implemented | Runs; 384-d normalized vectors stored |
+| Ingestion | Implemented | Executed; 11 chunks over 9 sources, re-runs idempotent |
+| Similarity search functions | Implemented | Executed against Postgres 17 + pgvector |
+| Retrieval ranking / budgeting | Implemented | 15 unit tests + measured recall/MRR |
+| Grounding and refusal | Partial — see below | 6 unit tests; **the floor never fires in practice** |
 | Source attribution | Implemented | 11 unit tests |
-| Tenant / visit isolation | Implemented | 39 pgTAP assertions, **not yet executed** |
-| End-to-end evaluation | Implemented | **Not yet executed** |
+| Tenant / visit isolation | Implemented | 39 pgTAP assertions, executed and passing |
+| End-to-end evaluation | Implemented | Executed; numbers in §12 |
 
 A three-way adversarial review (security, SQL, TypeScript) was run against this
 work and found 8 confirmed defects, all fixed and covered by regression tests.
@@ -29,9 +29,21 @@ no `DELETE` grant, so re-ingestion could never clear stale vectors, and the
 seeded `auth.users` rows omitted four non-defaulted token columns that GoTrue
 maps to non-nullable strings, so every fixture sign-in would have failed.
 
-Everything marked "not yet executed" is blocked on the local Supabase stack,
-which needs Docker running. The pipeline has never processed a real row. Treat
-the retrieval numbers as unmeasured until `npm run rag:evaluate` has been run.
+First execution against a real database then found two more that no amount of
+reading would have caught, both now fixed:
+
+- The migration pinned its session `search_path` with `SET LOCAL`, but the CLI
+  applies migration files outside a transaction block, where that raises
+  `25P01` and silently does nothing. The pin was a no-op for its whole life.
+- `supabase/seed.sql` guarded itself by requiring a loopback `inet_server_addr()`.
+  The local database answers on a Docker bridge address (`172.18.0.2`), so the
+  guard rejected the one stack it existed to protect and seeding failed outright.
+  It now fingerprints the CLI's published local JWT secret instead.
+
+Everything in the table above has now been executed. The honest caveat has moved:
+it is no longer "unmeasured", it is "measured on a 9-source synthetic corpus",
+which is enough to prove isolation and to falsify the grounding design, and not
+enough to tune thresholds for production.
 
 ---
 
@@ -328,62 +340,146 @@ behind a threshold.
 Recall and MRR are a baseline to improve. **A single leak is a defect** and exits
 non-zero.
 
+### First measured run
+
+`Xenova/bge-small-en-v1.5` (384d) + `ollama:qwen2.5:7b-instruct`, against the
+synthetic fixture, 2026-08-16:
+
+| Metric | Result |
+| --- | --- |
+| Retrieval recall@K | **100%** (9 answerable questions) |
+| Retrieval MRR | **0.731** |
+| Grounding correct | **12/12** |
+| Factual phrase hit | **9/9** |
+| Answer leaks | **0** |
+| Isolation probes | **PASS** (4/4) |
+
+Isolation is the result that matters and it is clean: zero leaks, and all four
+probes — which query with text lifted verbatim out of the forbidden documents at
+a similarity floor of −1 — returned nothing they should not have. Cross-visit,
+cross-organization, and unapproved-document exclusion all hold under a signed-in
+session with no privilege.
+
+MRR of 0.731 against recall of 100% means the right evidence is always retrieved
+but is not always ranked first: q03 (activity restriction) lands at rank 3 and
+q08 (after-hours line) at rank 4. Both still answered correctly, because the
+model reads the whole context block rather than only the top chunk.
+
+### The grounding floor does not work, and cannot be made to
+
+Running `npm run rag:evaluate -- --retrieval`, which scores retrieval with no
+model in the loop, drops grounding from 12/12 to **9/12**. The three questions
+that must be refused are all scored as answerable by retrieval alone.
+
+That is not a tuning miss. Laid out, the two populations overlap completely:
+
+| | Top similarity |
+| --- | --- |
+| Must **answer** (9 questions) | 0.490 – 0.777 |
+| Must **refuse** (3 questions) | 0.618 – 0.671 |
+
+The must-refuse band sits *inside* the must-answer band. The lowest correctly
+answered question (q03, 0.490) scores well below every question that must be
+refused. **No value of `groundingSimilarityFloor` separates them** — the current
+0.42 never fires on this corpus, and any floor high enough to catch q10 (0.671)
+would wrongly refuse five questions the system answers correctly today.
+
+The reason is structural: cosine similarity measures topical relatedness, not
+whether a passage *answers* a question. "Can I take ibuprofen with my antibiotic?"
+is highly related to a page about taking antibiotics safely, which says nothing
+about ibuprofen. The embedding cannot tell those apart, because they genuinely
+are about the same subject.
+
+So all three refusals in the full run came from the model honouring "answer only
+from the context", detected by `isRefusal()`. That works here, with this model,
+and it is the single load-bearing assumption in the safety story that has no
+mechanical backstop. It should be treated as the top risk in this design, not as
+a passing test. See known weakness 2.
+
 ---
 
 ## 13. Known weaknesses and open decisions
 
-1. **Nothing database-backed has been executed.** The migration, seed, pgTAP
-   suite, ingestion, and evaluation have never run. Docker was unavailable.
-2. **No retrieval numbers exist yet.** Every threshold — the 0.42 grounding
-   floor, the 1.15 visit weight, 900/150 chunking, top-K — is a considered guess
-   awaiting the first evaluation run.
-3. **No vector index**, by design, until the model is locked. Exact scan does not
+1. **The corpus is tiny.** Nine sources, eleven chunks, twelve questions. Every
+   number in §12 is real but measured at a scale where recall@K is close to
+   meaningless — top-K of 6+4 against 11 chunks retrieves most of the corpus
+   every time. Isolation and the grounding finding survive this criticism; recall
+   and MRR do not. They need a corpus large enough that retrieval can actually
+   fail before they mean anything.
+2. **Refusal depends entirely on the model.** The similarity floor is inert (§12):
+   no threshold separates answerable from unanswerable questions on this corpus,
+   so the only thing standing between an unanswerable question and a confident
+   fabrication is `qwen2.5:7b-instruct` obeying its system prompt. It obeyed 3/3
+   here. That is a sample size of three, on one model, with no adversarial
+   phrasing. This is the highest-risk assumption in the pipeline. Candidate
+   backstops, none implemented: a second model call that judges support before
+   the answer is shown, requiring the answer to quote a retrieved span verbatim,
+   or a cross-encoder scoring answer-bearingness rather than topical similarity.
+3. **The remaining thresholds are still guesses.** The 1.15 visit weight, 900/150
+   chunking, and top-K were never varied — the fixture is too small for a sweep
+   to mean anything. Only the grounding floor has been tested, and it failed.
+4. **No vector index**, by design, until the model is locked. Exact scan does not
    scale.
-4. **Ingestion is not transactional.** Delete-then-insert across two statements;
+5. **Ingestion is not transactional.** Delete-then-insert across two statements;
    a crash between them leaves a source unembedded, which re-running repairs.
-   `persistAnswer()` has the same shape: the assistant message is inserted before
-   its citations, so a failure in between stores an answer with no provenance.
-   Both want a single RPC.
-5. **The summary is duplicated** into `visit_sources`, and the mirror goes stale
+   Re-running is now verified idempotent against a real database: a second
+   `npm run rag:seed` leaves the chunk counts unchanged and creates no duplicate
+   summary mirror. `persistAnswer()` has the same shape: the assistant message is
+   inserted before its citations, so a failure in between stores an answer with no
+   provenance. Both want a single RPC.
+6. **The summary is duplicated** into `visit_sources`, and the mirror goes stale
    if a provider edits the summary without re-ingesting.
-6. **`message_sources` remains polymorphic and unenforced at the database
+7. **`message_sources` remains polymorphic and unenforced at the database
    level.** Validation is application-side only; a direct SQL writer could still
    insert an inconsistent citation. Its primary key also omits `source_scope`.
-7. **No patient-facing auth path exists.** `patient_access` has no policies, so
+8. **No patient-facing auth path exists.** `patient_access` has no policies, so
    today only staff sessions can drive retrieval. A patient chat endpoint needs
    a token-resolution design that does not exist yet.
-8. **`allowImportingTsExtensions`** was added to `tsconfig.json` so Node can run
+9. **`allowImportingTsExtensions`** was added to `tsconfig.json` so Node can run
    the RAG modules directly with no transpile step or extra dependency. Verified
    against `next build`.
-9. **Rate limiting is absent**, so the embedding path is a cost amplifier for an
-   authenticated abuser. Question length is capped at 1000 characters, which
-   bounds a single request but not a flood.
-10. **Attribution can be inferred rather than cited.** When a model cites nothing
+10. **Rate limiting is absent**, so the embedding path is a cost amplifier for an
+    authenticated abuser. Question length is capped at 1000 characters, which
+    bounds a single request but not a flood.
+11. **Attribution can be inferred rather than cited.** When a model cites nothing
     parseable, `sources` falls back to the retrieved context and
     `citationsInferred` is set. A UI must render that as "based on", not "cited".
-11. **`approved_by` is self-attested, not admin-gated.** The new policy stops a
+12. **`approved_by` is self-attested, not admin-gated.** The new policy stops a
     member attributing an approval to a colleague, but any member may still
     approve. Whether approval should require `is_organization_admin` is a product
     decision that has not been made.
-12. **The embedding model tag does not encode its dimension.** A query whose
+13. **The embedding model tag does not encode its dimension.** A query whose
     dimension disagrees with the stored corpus returns zero rows rather than an
     error, which is indistinguishable from "nothing relevant" and would degrade
     every answer silently. Changing a model's output dimension under an unchanged
     identifier is the way to trigger this.
-13. **`persistAnswer()` has no caller yet.** It is written and unit-tested logic
+14. **`persistAnswer()` has no caller yet.** It is written and unit-tested logic
     waiting for the chat endpoint, so its database behaviour is unexercised.
+15. **Factual scoring is literal substring matching.** `expectedAnswerContains`
+    accepts a set of synonyms per question, so it measures the model's wording as
+    much as its correctness — q09 was scored a miss for answering "take all the
+    doses" where the fixture expected "finish". Widening the set fixed that case
+    and did not make the check meaningfully stronger.
 
 ---
 
 ## 14. Recommended next milestone
 
-1. Start Docker, run the migration, seed, pgTAP suite, and evaluation. **Record
-   the first real recall@K and MRR.** Everything else is speculation until then.
-2. Tune thresholds against those numbers — especially the grounding floor, which
-   directly trades hallucination risk against unnecessary refusals.
+1. **Replace the similarity floor with a real support check.** This is the one
+   that matters. §12 shows the floor is inert and cannot be tuned into working,
+   so refusal currently rests on the model alone. Prototype the cheapest credible
+   backstop first — a second call asking "does this context answer this
+   question?" before the answer is released — and measure it against a set of
+   unanswerable questions much larger than three.
+2. **Grow the evaluation corpus** until retrieval can fail. At eleven chunks,
+   top-K retrieves nearly everything and recall@K of 100% says little. Adversarial
+   phrasings of the unanswerable questions matter more than additional answerable
+   ones.
 3. Only then consider a reranker, and only if the numbers justify it.
 4. Decide the patient authentication path (`patient_access` token resolution)
    before any patient-facing endpoint exists.
 5. Lock the embedding model, pin `vector(N)`, add an HNSW index.
 6. Add a database-level integrity check for `message_sources`, or accept the
    application-side guarantee explicitly.
+7. Decide whether approving organization knowledge should require
+   `is_organization_admin` (known weakness 12) — still an open product question.

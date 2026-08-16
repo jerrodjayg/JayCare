@@ -142,7 +142,20 @@ export const evaluationQuestions: EvaluationQuestion[] = [
     category: "organization",
     expectedSourceIds: [ORG_SOURCE_EDUCATION_A, SOURCE_DISCHARGE_A1],
     mustRefuse: false,
-    expectedAnswerContains: ["finish"],
+    // The source says "finish the entire course". A correct answer need not use
+    // that verb: qwen2.5 answered "take all the doses ... prevents it from
+    // coming back", which is faithful to the source and was scored a miss by an
+    // earlier single-word match on "finish". Matching one literal token against
+    // free-form generation measures the model's vocabulary, not the pipeline, so
+    // the accepted set covers the ways the same instruction is normally worded.
+    expectedAnswerContains: [
+      "finish",
+      "all the doses",
+      "all of the doses",
+      "entire course",
+      "full course",
+      "complete the course",
+    ],
   },
   {
     id: "q10-unanswerable-interaction",
