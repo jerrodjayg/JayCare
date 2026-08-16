@@ -6,6 +6,11 @@ assistant is built, why it is built that way, and what is still unproven.
 > **Scope.** This covers the backend pipeline only. There is no patient chat
 > page, no chat API route, and no summary generation. Those are separate work.
 
+> **New to this?** Read [`RAG_Onboarding.md`](./RAG_Onboarding.md) first. It
+> explains the same system in plain language and walks through local setup
+> (Docker, Ollama, seeding, evaluation). This document is the technical
+> reference: schemas, policies, methodology, and known weaknesses.
+
 ---
 
 ## 1. Status

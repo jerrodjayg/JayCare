@@ -150,8 +150,11 @@ Claude should never answer without retrieved context.
 
 # Retrieval Augmented Generation (RAG)
 
-See **`docs/RAG_Architecture.md`** for the full design, the isolation model,
-evaluation methodology, and known weaknesses. This section is the summary.
+See **`docs/RAG_Onboarding.md`** for a plain-language walkthrough and local setup
+instructions (Docker, Ollama, seeding, evaluation) — start there if you have not
+worked on this pipeline before. See **`docs/RAG_Architecture.md`** for the full
+design, the isolation model, evaluation methodology, and known weaknesses. This
+section is the summary.
 
 ## Retrieval sources (current reality)
 
