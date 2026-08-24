@@ -174,9 +174,10 @@ The `/internal/organizations/new` Server Action calls
 `requireInternalAdmin()` before validation or database work. It creates a
 32-byte cryptographically random invite token in server-only code, sends only
 its SHA-256 digest to PostgreSQL, and returns the raw invite URL only after a
-successful transaction. The raw token must never be logged, stored in the
-database, analytics, localStorage, or sessionStorage; the digest must never be
-returned to the browser.
+successful transaction. Address line 2 is optional, remains length-limited when
+provided, and is stored as `NULL` when omitted. The raw token must never be
+logged, stored in the database, analytics, localStorage, or sessionStorage; the
+digest must never be returned to the browser.
 
 Organization and invite creation use the narrow
 `public.create_organization_with_invite(...)` transaction function. It checks
@@ -233,7 +234,40 @@ retry. Successful acceptance deletes the invite, making replay fail.
 
 ---
 
-## 5. Login abuse prevention
+## 5. EHR integration metadata
+
+EHR integration metadata is separated into two tables with different security
+boundaries. `ehr_app_registrations` describes JayCare's vendor-issued app
+identity for a vendor environment. `ehr_connections` describes an
+organization-specific FHIR endpoint and its independent `pending`, `active`, or
+`disabled` lifecycle. One registration may be shared across organizations, and
+one organization may have multiple connections.
+
+Both tables have RLS enabled and deny direct browser writes. App registrations
+have no browser-readable policy or privilege. Authenticated users receive only
+`SELECT` on `ehr_connections`, and its policy requires
+`private.is_organization_member(organization_id)` for every visible row.
+Customer organization-admin status does not expose registration rows or grant
+lifecycle mutation access. Anonymous and unrelated authenticated users receive
+no connection metadata. The migration adds no service-role access.
+
+These tables must never contain client secrets, private keys, access tokens,
+refresh tokens, credential references, launch-session data, or PHI. FHIR base
+URLs are metadata, not credentials, and must not be treated as globally unique
+organization identifiers. Future privileged server code must canonicalize and
+verify each endpoint and require appropriate HTTPS semantics before activation;
+a simplistic SQL regex is not sufficient validation.
+
+Only active connections will eventually be eligible for SMART launches. SMART
+launch/callback handling, OAuth and PKCE, credential storage and rotation,
+revocation, audit events, launch sessions, FHIR requests, and imports remain
+unimplemented and require separate security review. The current schema does not
+connect JayCare to an EHR. See `docs/EHR_Integration_Architecture.md` for the
+full current boundary.
+
+---
+
+## 6. Login abuse prevention
 
 JayCare does not yet implement rate limiting. This section documents the threats
 and gives concrete recommendations for a future sprint. These matter especially
@@ -293,7 +327,7 @@ resources from being overwhelmed by a flood of auth requests.
 
 ---
 
-## 6. Additional security recommendations
+## 7. Additional security recommendations
 
 These should become part of JayCare's engineering standards:
 

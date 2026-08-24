@@ -72,6 +72,7 @@ export function validateField(
   const value = rawValue.trim();
 
   if (!value) {
+    if (name === "addressLine2") return undefined;
     return `${fieldLabels[name]} is required.`;
   }
 
@@ -126,4 +127,3 @@ export function validateOrganizationForm(formData: FormData):
     fieldErrors: undefined,
   };
 }
-

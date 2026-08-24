@@ -30,6 +30,7 @@ type FieldProps = {
   type?: "text" | "email" | "tel";
   autoComplete?: string;
   maxLength: number;
+  required?: boolean;
   onFieldChange: (name: OrganizationFieldName, value: string) => void;
   onFieldBlur: (name: OrganizationFieldName, value: string) => void;
 };
@@ -42,6 +43,7 @@ function FormField({
   type = "text",
   autoComplete,
   maxLength,
+  required = true,
   onFieldChange,
   onFieldBlur,
 }: FieldProps) {
@@ -55,7 +57,7 @@ function FormField({
         name={name}
         type={type}
         placeholder={placeholder}
-        required
+        required={required}
         maxLength={maxLength}
         autoComplete={autoComplete}
         aria-invalid={Boolean(error)}
@@ -271,9 +273,10 @@ export function CreateOrganizationForm({ submissionId }: { submissionId: string 
           />
           <FormField
             name="addressLine2"
-            label="Address Line 2"
+            label="Address Line 2 (Optional)"
             placeholder="Enter suite, floor, or unit"
             maxLength={250}
+            required={false}
             autoComplete="address-line2"
             error={displayedError("addressLine2")}
             onFieldChange={(name, value) => markField(name, value, false)}

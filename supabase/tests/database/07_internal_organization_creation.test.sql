@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(45);
+select plan(49);
 
 select has_function(
   'public',
@@ -234,10 +234,13 @@ select throws_ok(
   22023, 'All organization and recipient fields are required',
   'address line 1 is required'
 );
-select throws_ok(
-  $$select public.create_organization_with_invite('Required Test', 'clinic', '+1 555 0100', 'a@example.com', '1 Main', '', 'Boston', 'MA', '02108', 'US', repeat('6', 64), gen_random_uuid())$$,
-  22023, 'All organization and recipient fields are required',
-  'address line 2 is required'
+select lives_ok(
+  $$select public.create_organization_with_invite('Required Test', 'clinic', '+1 555 0100', 'a@example.com', '1 Main', E'\t\n', 'Boston', 'MA', '02108', 'US', repeat('6', 64), gen_random_uuid())$$,
+  'whitespace-only address line 2 may be omitted'
+);
+select lives_ok(
+  $$select public.create_organization_with_invite('Null Address Test', 'clinic', '+1 555 0100', 'null-address@example.com', '1 Main', null, 'Boston', 'MA', '02108', 'US', repeat('a', 64), gen_random_uuid())$$,
+  'null address line 2 may be omitted'
 );
 select throws_ok(
   $$select public.create_organization_with_invite('Required Test', 'clinic', '+1 555 0100', 'a@example.com', '1 Main', 'Suite 1', '', 'MA', '02108', 'US', repeat('7', 64), gen_random_uuid())$$,
@@ -278,6 +281,11 @@ select throws_ok(
   $$select public.create_organization_with_invite(repeat('x', 201), 'clinic', '+1 555 0100', 'a@example.com', '1 Main', 'Suite 1', 'Boston', 'MA', '02108', 'US', repeat('f', 64), gen_random_uuid())$$,
   22023, 'Organization or recipient field exceeds maximum length',
   'the database boundary rejects values beyond application limits'
+);
+select throws_ok(
+  $$select public.create_organization_with_invite('Address Length Test', 'clinic', '+1 555 0100', 'a@example.com', '1 Main', repeat('x', 251), 'Boston', 'MA', '02108', 'US', repeat('2', 64), gen_random_uuid())$$,
+  22023, 'Organization or recipient field exceeds maximum length',
+  'the database boundary retains the address line 2 length limit'
 );
 select throws_ok(
   $$select public.create_organization_with_invite('Duplicate Organization', 'clinic', '+1 555 0100', 'duplicate@example.com', '1 Main', 'Suite 1', 'Boston', 'MA', '02108', 'US', repeat('f', 64), 'f0000000-0000-4000-8000-000000000001')$$,
@@ -419,6 +427,24 @@ select is(
   ),
   '+44 20 7946 0958|10 River Road|Floor 2|London|Greater London|SW1A 1AA|United Kingdom'::text,
   'organization text fields are trimmed without restricting international formats'
+);
+select is(
+  (
+    select address_line_2
+    from public.organizations
+    where name = 'Required Test'
+  ),
+  null::text,
+  'a whitespace-only address line 2 is stored as null'
+);
+select is(
+  (
+    select address_line_2
+    from public.organizations
+    where name = 'Null Address Test'
+  ),
+  null::text,
+  'a null address line 2 is stored as null'
 );
 
 select * from finish();

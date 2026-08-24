@@ -121,7 +121,8 @@ role hierarchy, permission model, or organization membership is used.
 Internal administrators can create organizations at
 `/internal/organizations/new`. The page and write action both require
 `requireInternalAdmin()`. On a valid submission, the organization is persisted
-immediately and a server-generated invite token is SHA-256 hashed. A narrowly
+immediately; address line 2 is optional and is stored as `NULL` when omitted.
+A server-generated invite token is SHA-256 hashed. A narrowly
 scoped PostgreSQL function inserts the organization and the associated
 `organization_invites` hash in one transaction; either both rows commit or both
 roll back. A private UUID idempotency ledger prevents concurrent or replayed
@@ -146,6 +147,30 @@ flow never creates an organization and never grants `internal_admins` access.
 The invite URL is the bearer proof used for onboarding; the route prevents
 referrer and browser-cache disclosure, while production request logging must
 redact `/invite/*` paths.
+
+------------------------------------------------------------------------
+
+# EHR Integration Foundation
+
+The database now distinguishes vendor application metadata from
+organization-specific connection metadata. `ehr_app_registrations` represents
+a vendor, environment, and client ID issued for JayCare; one registration may
+be shared by multiple organizations. `ehr_connections` represents a clinic's
+independent connection lifecycle and FHIR base URL. Authenticated organization
+members can read only their own connection rows, while app registrations and
+all direct lifecycle writes remain unavailable to browser roles.
+
+The approved data contract prohibits secrets, tokens, private keys, credential
+references, and PHI in this foundation; future privileged writers must enforce
+that rule because text columns cannot classify their contents. A FHIR base URL
+is not assumed to identify an organization globally and must later be
+canonicalized and verified by privileged server code. Only active connections
+will eventually be eligible for SMART launches. SMART/OAuth flows, credential
+management, launch sessions, audit events, FHIR requests, and imports remain
+future work; this schema does not connect JayCare to an EHR.
+
+See **`docs/EHR_Integration_Architecture.md`** for the table boundary,
+lifecycle, access model, and explicitly deferred capabilities.
 
 ------------------------------------------------------------------------
 
@@ -225,9 +250,12 @@ Claude is used **only for generation** — it is not the embedding provider.
 
 Executed against the local stack with `bge-small-en-v1.5` and
 `ollama:qwen2.5:7b-instruct`: recall@K 100%, MRR 0.731, grounding 12/12,
-**0 leaks**, 4/4 isolation probes pass, 289 pgTAP assertions pass. The corpus is
-nine synthetic sources, which is enough to prove isolation and not enough to tune
-retrieval.
+**0 leaks**, and 4/4 isolation probes passed. At that measurement, the database
+suite contained 289 pgTAP assertions; after the EHR metadata foundation was
+added on 2026-08-22, the complete database suite contains 409 passing
+assertions. The optional organization address update on 2026-08-23 increased
+the complete suite to 413 passing assertions. The corpus is nine synthetic
+sources, which is enough to prove isolation and not enough to tune retrieval.
 
 ------------------------------------------------------------------------
 

@@ -188,7 +188,7 @@ The creation flow is:
 ```
 Internal JayCare admin
   -> requireInternalAdmin()
-  -> validate and normalize every required field
+  -> validate and normalize required fields; address line 2 is optional
   -> generate a cryptographically secure raw invite token on the server
   -> SHA-256 hash the token
   -> create_organization_with_invite(...) PostgreSQL function
