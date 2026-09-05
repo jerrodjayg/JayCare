@@ -1368,7 +1368,7 @@ export default function Home() {
             </div>
             <div className="foot-col">
               <h5>About</h5>
-              <a href="#">Privacy</a>
+              <a href="/privacy">Privacy</a>
               <a href="#">Terms</a>
               <a href="#">Contact</a>
             </div>
