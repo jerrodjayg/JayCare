@@ -38,16 +38,30 @@ function endpoint(raw: unknown): string {
   return url.href;
 }
 
-async function jsonRequest(url: string, init: RequestInit, fetcher: typeof fetch, message: string): Promise<Record<string, unknown>> {
+async function jsonRequest(url: string, init: RequestInit, fetcher: typeof fetch, message: string, tokenRequest = false): Promise<Record<string, unknown>> {
+  let diagnostic = "network request failed or timed out";
   try {
     const response = await fetcher(url, { ...init, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(15000) });
-    if (!response.ok) throw new Error();
+    diagnostic = `HTTP ${response.status}`;
+    if (!response.ok) {
+      if (tokenRequest) {
+        // Only recognized protocol codes may reach the screen. Never include
+        // error_description, headers, URLs, or arbitrary upstream values.
+        const failure: unknown = await response.json().catch(() => null);
+        const oauthError = failure && typeof failure === "object" && "error" in failure ? failure.error : undefined;
+        const allowed = ["invalid_client", "invalid_grant", "invalid_request", "unauthorized_client",
+          "unsupported_grant_type", "invalid_scope", "server_error", "temporarily_unavailable"];
+        if (typeof oauthError === "string" && allowed.includes(oauthError)) diagnostic += `; ${oauthError}`;
+      }
+      throw new Error();
+    }
+    diagnostic = `HTTP ${response.status}; invalid JSON response`;
     const value: unknown = await response.json();
     if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error();
     return value as Record<string, unknown>;
   } catch {
     // Never relay upstream bodies, token responses, URLs, or exception details.
-    throw new EpicError(message, 502);
+    throw new EpicError(tokenRequest ? `${message} Diagnostic: ${diagnostic}.` : message, 502);
   }
 }
 
@@ -127,7 +141,7 @@ export async function finishLaunch(params: URLSearchParams, cookie: string | und
     body.set("client_secret", config.clientSecret);
   }
   const token = await jsonRequest(tx.tokenEndpoint, { method: "POST", headers, body }, fetcher,
-    "Epic token exchange failed. Check sandbox credentials and redirect registration, then relaunch.");
+    "Epic token exchange failed. Check sandbox credentials and redirect registration, then relaunch.", true);
   if (typeof token.access_token !== "string" || !token.access_token || /[\r\n]/.test(token.access_token) ||
       typeof token.token_type !== "string" || token.token_type.toLowerCase() !== "bearer") {
     throw new EpicError("Epic returned an invalid access token response.", 502);

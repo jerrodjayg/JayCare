@@ -124,6 +124,28 @@ test("FHIR errors and patient identity mismatch fail safely", async () => {
   }
 });
 
+test("token diagnostics distinguish failures without exposing upstream secrets or retrying codes", async () => {
+  const launch = await startLaunch(launchParams(), config, discover);
+  for (const [response, expected] of [
+    [json({ error: "invalid_client", error_description: "private-secret", access_token: "private-token" }, 401), "HTTP 401; invalid_client"],
+    [json({ error: "invalid_grant", refresh_token: "private-refresh" }, 400), "HTTP 400; invalid_grant"],
+    [json({ error: "private-secret" }, 400), "HTTP 400."],
+    [new Response("private-secret", { status: 502 }), "HTTP 502."],
+    [new Response("private-secret"), "HTTP 200; invalid JSON response"],
+  ] as const) {
+    let calls = 0;
+    await assert.rejects(finishLaunch(callback(launch.authorizationUrl), launch.cookie, config,
+      async () => { calls++; return response; }), (error: Error) => {
+      assert.ok(error.message.includes(expected));
+      assert.ok(!error.message.includes("private-"));
+      return true;
+    });
+    assert.equal(calls, 1);
+  }
+  await assert.rejects(finishLaunch(callback(launch.authorizationUrl), launch.cookie, config,
+    async () => { throw new Error("private-secret"); }), /Diagnostic: network request failed or timed out\./);
+});
+
 test("client_secret_post is supported when advertised and omitted demographics have safe defaults", async () => {
   const launch = await startLaunch(launchParams(), config, async () => json({ ...discovery, token_endpoint_auth_methods_supported: ["client_secret_post"] }));
   let calls = 0;

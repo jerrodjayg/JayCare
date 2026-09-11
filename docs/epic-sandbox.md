@@ -1,5 +1,17 @@
 # Epic sandbox: first Patient pull
 
+## Latest browser test
+
+The user's screenshots now confirm the launch route is deployed and an Epic launch reaches the callback's token exchange. The exchange fails; no patient retrieval is proven. The earlier 404 observations below are historical.
+
+Added safe token-failure diagnostics locally: HTTP status plus an allowlisted OAuth error code, or a generic network/invalid-JSON indicator. No raw response, error description, code, secret, token, or URL is logged or displayed. Deploy this change and start a fresh LaunchPad launch to obtain the diagnostic; do not refresh the old callback.
+
+- invalid_client: check the matching non-production client ID and Sandbox Client Secret in the deployed Vercel environment.
+- invalid_grant: check fresh code, exact redirect registration, and PKCE; this does not by itself identify which check failed.
+- Network/timeout: the request did not yield a usable HTTP response; credential rejection is not established.
+
+Nine protocol tests pass, including diagnostic redaction and no automatic code retry. The actual upstream failure is still unknown.
+
 ## Verified status — 2026-09-11
 
 **Both live routes returned HTTP 404:** https://www.jaycare.ai/ehr/launch and https://www.jaycare.ai/ehr/callback. Deploy the integration to the deployment serving www.jaycare.ai before testing.
