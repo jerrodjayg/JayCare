@@ -85,12 +85,13 @@ follow the incident/compliance process.
 - Auth is handled by **Supabase Auth** through `@supabase/ssr` using
   email/password. Supabase performs password hashing, credential verification,
   and session issuance — we never store or hash passwords ourselves.
-- On successful sign-in/sign-up, Supabase sets the session as an **HttpOnly
-  cookie**. HttpOnly means client-side JavaScript cannot read the token, which
-  mitigates token theft via XSS.
+- On successful sign-in/sign-up, Supabase sets session cookies through
+  `@supabase/ssr`. The current clients use its defaults, including
+  `httpOnly: false`: browser JavaScript can read these cookies. Earlier versions
+  of this document incorrectly described the staff-session cookies as HttpOnly.
 - The **Proxy** (`proxy.ts` → `utils/supabase/proxy.ts`) calls
   `supabase.auth.getUser()` on every request to refresh the session, so the
-  session persists across refreshes without exposing raw tokens to the browser.
+  session persists across refreshes.
 - Server-side checks use `getUser()` (which revalidates the token against
   Supabase), **not** `getSession()` (which only trusts the cookie contents).
 

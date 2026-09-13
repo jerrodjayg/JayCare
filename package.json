@@ -11,6 +11,8 @@
     "test:epic": "node --experimental-strip-types --test tests/epic-smart.test.ts",
     "test:invite": "node --experimental-strip-types tests/invite-validation.test.ts",
     "test:organization": "node --experimental-strip-types --test tests/organization-validation.test.ts",
+    "test:provider": "node --experimental-strip-types --test tests/provider-visits.test.ts",
+    "test:provider:integration": "node --experimental-strip-types --env-file-if-exists=.env.local --test tests/provider-data.integration.test.ts",
     "test:db": "supabase test db",
     "rag:seed": "node --experimental-strip-types --env-file-if-exists=.env.local scripts/rag/seed.ts",
     "rag:evaluate": "node --experimental-strip-types --env-file-if-exists=.env.local scripts/rag/evaluate.ts"

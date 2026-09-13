@@ -95,12 +95,17 @@ designer can replace the UI later.
 **Sprint 1 status (implemented):** `/login`, `/create-account`, and
 `/provider/dashboard` now exist. Email/password auth is wired through
 `@supabase/ssr` using Server Actions (`app/auth/actions.ts`), with the session
-kept in an HttpOnly cookie and refreshed on every request by the Next.js 16
+kept in cookies using the library defaults (`httpOnly: false`) and refreshed by
+the Next.js 16
 **Proxy** (`proxy.ts` → `utils/supabase/proxy.ts`; note Next.js 16 renamed
 Middleware to Proxy). `/provider/*` is protected in two layers — an optimistic
 Proxy redirect plus an authoritative server-side check via the Data Access
 Layer (`utils/supabase/dal.ts`). Env vars: `NEXT_PUBLIC_SUPABASE_URL` and
 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (see `.env.example`).
+
+Staff-session cookies are currently readable by browser JavaScript; the earlier
+HttpOnly claim was incorrect. This differs from the separate, explicitly
+HttpOnly Epic OAuth transaction cookie. See Frontend Architecture for details.
 
 See **`docs/Frontend_Architecture.md`** for the full folder structure, auth data
 flow, and design decisions, and **`SECURITY_GUIDELINES.md`** for secrets
