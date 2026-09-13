@@ -264,8 +264,18 @@ With local Supabase running, the existing synthetic seed loaded, and
 6. Sign out and sign in with the second clinic's account to see its separate patient and visit.
 7. Changing the URL to another clinic's visit shows the unavailable-page screen.
 
-Fixture account definitions are in `supabase/seed.sql`; credentials are not
-reproduced here. The seed is guarded for local use. A hosted demo needs
+### Local fixture login credentials
+
+Sign in at [http://localhost:3000/login](http://localhost:3000/login).
+
+| Organization | Email | Password |
+| --- | --- | --- |
+| Northside Family Clinic | `rag-staff-a@jaycare.test.invalid` | `jaycare-local-dev` |
+| Lakeview Urgent Care | `rag-staff-b@jaycare.test.invalid` | `jaycare-local-dev` |
+
+Start with Northside Family Clinic to explore two visits and one saved draft.
+These are public test credentials for the local synthetic fixtures defined in
+`supabase/seed.sql`. The seed is guarded for local use. A hosted demo needs
 separately provisioned synthetic accounts and records.
 
 To run the application:
