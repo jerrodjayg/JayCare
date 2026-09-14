@@ -106,8 +106,11 @@ export async function startLaunch(params: URLSearchParams, config: EpicConfig, f
   const authorize = new URL(endpoint(discovery.authorization_endpoint));
   const tokenEndpoint = endpoint(discovery.token_endpoint);
   const methods = discovery.token_endpoint_auth_methods_supported;
-  const authMethod = methods === undefined || (Array.isArray(methods) && methods.includes("client_secret_basic"))
-    ? "client_secret_basic" : Array.isArray(methods) && methods.includes("client_secret_post") ? "client_secret_post" : "";
+  // Sandbox compatibility test: prefer form-body authentication when advertised.
+  // Choose once per launch; never retry a single-use code with another method.
+  const authMethod = Array.isArray(methods) && methods.includes("client_secret_post")
+    ? "client_secret_post" : methods === undefined || (Array.isArray(methods) && methods.includes("client_secret_basic"))
+      ? "client_secret_basic" : "";
   if (!authMethod) throw new EpicError("Epic does not advertise supported confidential-client authentication.", 502);
   const pkce = discovery.code_challenge_methods_supported;
   if (pkce !== undefined && (!Array.isArray(pkce) || !pkce.includes("S256"))) {
@@ -141,7 +144,7 @@ export async function finishLaunch(params: URLSearchParams, cookie: string | und
     body.set("client_secret", config.clientSecret);
   }
   const token = await jsonRequest(tx.tokenEndpoint, { method: "POST", headers, body }, fetcher,
-    "Epic token exchange failed. Check sandbox credentials and redirect registration, then relaunch.", true);
+    `Epic token exchange failed. Check sandbox credentials and redirect registration, then relaunch. Authentication: ${tx.authMethod}.`, true);
   if (typeof token.access_token !== "string" || !token.access_token || /[\r\n]/.test(token.access_token) ||
       typeof token.token_type !== "string" || token.token_type.toLowerCase() !== "bearer") {
     throw new EpicError("Epic returned an invalid access token response.", 502);

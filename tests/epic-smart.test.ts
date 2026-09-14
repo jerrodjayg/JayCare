@@ -161,3 +161,23 @@ test("client_secret_post is supported when advertised and omitted demographics h
   assert.equal(result.birthDate, "Not provided");
   assert.equal(escapeHtml('<script>"&\'</script>'), "&lt;script&gt;&quot;&amp;&#39;&lt;/script&gt;");
 });
+
+test("when both methods are advertised, form-body authentication preserves secret characters and PKCE", async () => {
+  const specialConfig = { ...config, clientSecret: "raw+/=&%:secret" };
+  const launch = await startLaunch(launchParams(), specialConfig, async () => json({
+    ...discovery, token_endpoint_auth_methods_supported: ["client_secret_basic", "client_secret_post"],
+  }));
+  let calls = 0;
+  await assert.rejects(finishLaunch(callback(launch.authorizationUrl), launch.cookie, specialConfig, async (_url, init) => {
+    calls++;
+    assert.equal(new Headers(init?.headers).get("Authorization"), null);
+    const sent = new URLSearchParams(String(init?.body));
+    assert.equal(sent.get("client_id"), specialConfig.clientId);
+    assert.equal(sent.get("client_secret"), specialConfig.clientSecret);
+    assert.equal(sent.get("redirect_uri"), specialConfig.redirectUri);
+    assert.equal(createHash("sha256").update(sent.get("code_verifier")!).digest("base64url"),
+      new URL(launch.authorizationUrl).searchParams.get("code_challenge"));
+    return json({ error: "invalid_client" }, 401);
+  }), /Authentication: client_secret_post\..*HTTP 401; invalid_client/);
+  assert.equal(calls, 1);
+});

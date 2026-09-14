@@ -2,6 +2,8 @@
 
 ## Latest browser test
 
+After repeated HTTP 401 / invalid_client with Basic authentication despite the user's credential-save and redeploy checks, a local compatibility test now prefers client_secret_post when Epic advertises it. This uses the existing form-body authentication implementation over HTTPS. Basic remains supported when POST authentication is not advertised. The chosen method is shown in token errors; no secret is shown or logged. This is a diagnostic experiment, not a confirmed fix. Deploy and use a fresh launch without rotating credentials again. There is no automatic retry of an authorization code.
+
 The user's screenshots now confirm the launch route is deployed and an Epic launch reaches the callback's token exchange. The exchange fails; no patient retrieval is proven. The earlier 404 observations below are historical.
 
 Added safe token-failure diagnostics locally: HTTP status plus an allowlisted OAuth error code, or a generic network/invalid-JSON indicator. No raw response, error description, code, secret, token, or URL is logged or displayed. Deploy this change and start a fresh LaunchPad launch to obtain the diagnostic; do not refresh the old callback.
