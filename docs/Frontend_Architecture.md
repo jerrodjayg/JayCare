@@ -1,6 +1,6 @@
 # JayCare Frontend Architecture
 
-Status: Sprint 1 (frontend foundation). This documents the frontend file
+Status: Provider workspace milestone 1. This documents the frontend file
 structure, the authentication flow, and the decisions behind them. Temporary
 auth screens are intentionally minimal — the designer replaces them later, so
 **auth logic is kept separate from presentation**.
@@ -23,8 +23,13 @@ app/
   login/
     page.tsx              # /login (static) — renders <AuthForm mode="login" />
   provider/
+    layout.tsx             # Provider metadata; page-level auth remains authoritative
+    provider.module.css    # Responsive provider shell, list, and document styles
     dashboard/
-      page.tsx            # /provider/dashboard (dynamic) — protected, server-side auth check
+      page.tsx            # Organization-scoped visit list
+    visits/[visitId]/
+      page.tsx            # Authorized visit, patient details, source notes, saved summary
+    loading.tsx, error.tsx, not-found.tsx  # Non-sensitive route fallbacks
   invite/
     [token]/              # Public invite lookup + customer account onboarding
   internal/
@@ -40,8 +45,16 @@ app/
 components/
   auth/
     AuthForm.tsx          # "use client" — presentational email/password form
+  provider/
+    ProviderShell.tsx     # Server-rendered navigation, organization selection, logout
+    VisitList.tsx         # Client-side search/status filtering over minimal list data
+    StatusBadge.tsx       # No summary / draft saved / sent display
 
 utils/
+  provider/
+    data.ts               # Server-only request context: verified user + current memberships
+    queries.ts            # RLS-enforced organization, visit, and document reads
+    types.ts, presentation.ts  # Minimal display contracts, dates, and status labels
   supabase/
     client.ts             # browser Supabase client (existing)
     server.ts             # server Supabase client, cookie-aware (existing)
@@ -67,7 +80,7 @@ proxy.ts                  # root Proxy (Next.js "middleware" equivalent) — del
 - **Route groups deferred.** Groups like `(auth)` / `(marketing)` were
   considered but skipped for now — the flat segment layout is simpler for three
   temporary pages. Revisit when provider/patient areas grow their own layouts.
-- **No `provider/layout.tsx` auth guard.** See "Protected routes" — layouts do
+- **The provider layout only supplies metadata.** See "Protected routes" — layouts do
   not re-render on client navigation, so the authoritative check lives in the
   page, not a layout.
 
@@ -87,7 +100,7 @@ Create account / Login (Server Actions)
   Server: app/auth/actions.ts
     ├─ validate + sanitize inputs
     ├─ supabase.auth.signUp() / signInWithPassword()
-    ├─ Supabase sets the session cookie (HttpOnly) on the response
+    ├─ Supabase sets the session cookies on the response
     └─ redirect("/provider/dashboard")   // or return {error}/{message} to the form
 
 Every request
@@ -106,10 +119,13 @@ Logout
 
 ### Session persistence
 
-The session lives in an **HttpOnly cookie** managed by `@supabase/ssr`. The
-Proxy refreshes it on every request (`getUser()`), so sessions survive page
-refreshes and server components read a fresh session. This is why the browser
-never handles raw tokens in JS.
+The session lives in cookies managed by `@supabase/ssr`. The current clients use
+the library defaults, including `httpOnly: false`, so these cookies are readable
+by browser JavaScript. The Proxy refreshes the session through `getUser()`, and
+protected server reads independently verify the user. The earlier description
+of staff-session cookies as HttpOnly was incorrect; this documentation correction
+does not change authentication behavior. The separate Epic transaction cookie
+does explicitly use HttpOnly.
 
 ---
 
@@ -132,6 +148,71 @@ lives close to the data — in the page (via the DAL) — and will be reused by
 every future protected page.
 
 ---
+
+## Provider workspace: first demo milestone
+
+`/provider/dashboard` lists the selected organization's most recent 100 visits,
+ordered by visit date and ID. If more visits exist, the page explicitly states
+that limit. Counts, search, and status filters apply to that displayed list.
+Search stays in React state; patient names and visit reasons are not copied into
+query strings, localStorage, or analytics. There is no silent fixture fallback:
+the pages always read the configured database as the signed-in staff user.
+
+`getProviderContext()` calls `requireUser()` before querying the current user's
+`organization_members`. React `cache` deduplicates this work within a request
+only. Users without membership see an invitation guidance screen and no clinical
+query runs. Multiple memberships expose an organization selector. An explicitly
+requested organization must match a current membership; an invalid selection
+does not silently select another organization.
+
+`/provider/visits/[visitId]` verifies the UUID and looks up the visit within the
+user's memberships. Patient and organization IDs are then derived from that
+authorized row. Source and summary reads each filter by organization, patient,
+and visit, in addition to database RLS. Malformed, missing, and unauthorized
+visits share the same unavailable-page UI. Upstream query errors become a
+generic retry screen rather than an empty workspace or raw database error.
+The error boundary uses Next.js 16.2's `unstable_retry` to re-fetch failed server
+content, and its sign-in recovery action signs out before returning to login.
+
+The dashboard sends only visit IDs, patient names, dates, titles, and summary
+status to its filtering component. The detail page renders date of birth,
+original notes, and any saved summary on the server. Text uses React escaping;
+the RAG `visit_summary` mirror is excluded from the document list to avoid
+displaying the same summary twice. Provider pages have no-index metadata,
+no-referrer headers, and private/no-store cache headers. Visit links disable
+prefetching so clinical detail loads when the provider opens the visit.
+
+Status reflects the current schema: no summary row means **No summary**, a row
+without `sent_at` means **Draft saved**, and a row with `sent_at` means **Sent**.
+This milestone provides reading and navigation. It does not implement visit
+creation, AI generation, editing, approval, delivery, or patient access, and it
+does not label an unsent draft as approved.
+
+For the local demo, use the existing synthetic fixture in `supabase/seed.sql`
+with the local Supabase stack and `.env.local` pointing at it. The fixture
+provides two organizations and separate staff accounts; the first patient has
+two visits with different source notes and only one saved draft. No embedding
+model or RAG ingestion is needed to view them. The existing seed's local-only
+guard remains in force; do not load its known fixture credentials into a hosted
+environment. Deploying a populated demo will require separately provisioned
+synthetic accounts and data.
+
+Verification commands:
+
+```bash
+npm run test:provider
+npm run test:provider:integration
+```
+
+The first command uses the real Supabase query builder with an isolated fetch
+implementation. The integration command requires the running local seeded
+database and exercises both staff accounts, clinic isolation, and repeated-visit
+isolation through actual RLS. It refuses remote Supabase URLs and performs no
+fixture writes. Browser checks should additionally cover login/logout, search,
+status filters, direct unauthorized URLs, refresh, and desktop/mobile layouts.
+Also verify no-membership/empty states, recovery after a temporary read failure,
+logout from the error screen, and HTML-like notes rendered as plain text. These
+states can be exercised with isolated test responses without altering fixtures.
 
 ## Internal JayCare authorization
 
@@ -266,8 +347,8 @@ declared with `next/font/google` in `app/layout.tsx` and exposed as
 
 **The token values, type scale, and colour roles are specified in
 [JayCare_Design_System.md](./JayCare_Design_System.md)** — read it before
-changing anything visual. It also records the deliberate deviations from the
-written spec, including why CTA labels are dark rather than white.
+changing anything visual. It also records deliberate deviations and the
+contrast tradeoff in the current white CTA labels.
 
 Auth pages reuse those tokens; a small `AUTH PAGES` block adds `.auth-wrap` /
 `.auth-card` / `.auth-field` etc. Tailwind v4 is installed but currently unused

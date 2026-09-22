@@ -1,27 +1,73 @@
 import type { Metadata } from "next";
-import { signOutAction } from "@/app/auth/actions";
-import { requireUser } from "@/utils/supabase/dal";
+import { notFound } from "next/navigation";
+import {
+  ProviderShell,
+  WorkspaceMessage,
+} from "@/components/provider/ProviderShell";
+import { VisitList } from "@/components/provider/VisitList";
+import { getProviderContext } from "@/utils/provider/data";
+import { isProviderId } from "@/utils/provider/presentation";
+import { listProviderVisits } from "@/utils/provider/queries";
+import styles from "../provider.module.css";
 
 export const metadata: Metadata = {
   title: "Provider dashboard — JayCare",
 };
 
-// Authoritative, server-side auth check close to the data. If there is no valid
-// session, requireUser() redirects to /login before anything renders.
-export default async function ProviderDashboardPage() {
-  const user = await requireUser();
+export default async function ProviderDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ organization?: string | string[] }>;
+}) {
+  const { email, organizations, client } = await getProviderContext();
+  const requestedOrganization = (await searchParams).organization;
+  if (
+    requestedOrganization !== undefined &&
+    (typeof requestedOrganization !== "string" ||
+      !isProviderId(requestedOrganization))
+  ) {
+    notFound();
+  }
+
+  if (organizations.length === 0) {
+    return (
+      <ProviderShell email={email}>
+        <WorkspaceMessage title="Connect with your organization">
+          <p>
+            Your account is ready, but it isn’t connected to an organization
+            yet.
+          </p>
+          <p>
+            Open your organization’s invite link to join. If you haven’t
+            received one, ask your organization administrator for help.
+          </p>
+        </WorkspaceMessage>
+      </ProviderShell>
+    );
+  }
+
+  // A supplied organization must be one of this user's current memberships.
+  // Never silently fall back to another organization for an invalid selection.
+  const organization = requestedOrganization
+    ? organizations.find(
+        (item) => item.id === requestedOrganization.toLowerCase(),
+      )
+    : organizations[0];
+  if (!organization) notFound();
+  const visits = await listProviderVisits(client, organization.id);
 
   return (
-    <main className="auth-wrap">
-      <section className="auth-card">
-        <h1 className="h-xl">Provider dashboard</h1>
-        <p className="muted auth-sub">Signed in as {user.email}</p>
-        <form action={signOutAction}>
-          <button type="submit" className="btn btn-secondary">
-            Log out
-          </button>
-        </form>
-      </section>
-    </main>
+    <ProviderShell
+      email={email}
+      organization={organization}
+      organizations={organizations}
+    >
+      <div className={styles.pageHeading}>
+        <span className={styles.eyebrow}>Your care workspace</span>
+        <h1>Visits at a glance</h1>
+        <p>Review visit documentation and keep track of patient summaries.</p>
+      </div>
+      <VisitList {...visits} />
+    </ProviderShell>
   );
 }

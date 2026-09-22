@@ -28,15 +28,24 @@ approval over anything sent to patients.
 - **Auth foundation (Sprint 1):** email/password sign-up, login, logout, and
   session persistence via Supabase Auth.
   - `/login`, `/create-account` — temporary functional auth pages.
-  - `/provider/dashboard` — protected provider route.
+  - `/provider/dashboard` — organization-scoped visits with search and summary-status filters.
+  - `/provider/visits/[visitId]` — protected patient/visit details, source notes, and saved summary.
 - **Protected routes** enforced in two layers: an optimistic redirect in the
   Proxy plus an authoritative server-side check in the page (via the DAL).
 
 Auth logic is intentionally kept separate from the UI (Server Actions + a Data
 Access Layer) so the designer can replace the temporary screens later.
 
-Still to come: EHR visit import, AI summary generation, patient view, and the
-RAG-grounded follow-up assistant.
+The provider workspace reads the existing database and works with the local
+synthetic fixtures. It includes no-membership, empty, loading, error, and
+unavailable-page states. See the provider-workspace section of
+[`docs/Frontend_Architecture.md`](./docs/Frontend_Architecture.md) for demo setup
+and authorization details.
+
+Still to come: visit creation/import, AI summary generation, editing/approval,
+delivery, and the patient view. A backend RAG prototype exists but is not wired
+into patient chat. The isolated Epic sandbox launch remains separate from the
+provider workflow; see [`docs/epic-sandbox.md`](./docs/epic-sandbox.md).
 
 ## Getting started
 
@@ -74,6 +83,8 @@ Open [http://localhost:3000](http://localhost:3000).
 - `npm run build` — production build
 - `npm run start` — serve the production build
 - `npm run lint` — run ESLint
+- `npm run test:provider` — provider query and display-rule tests with isolated fetches
+- `npm run test:provider:integration` — read-only checks against the local synthetic database
 
 ## Project structure
 
@@ -81,10 +92,13 @@ Open [http://localhost:3000](http://localhost:3000).
 app/
   auth/actions.ts              # Server Actions: sign in / sign up / sign out
   login/, create-account/      # temporary auth pages
-  provider/dashboard/          # protected provider route
+  provider/dashboard/          # protected, organization-scoped visit list
+  provider/visits/[visitId]/    # patient details, source notes, and saved summary
   layout.tsx, page.tsx         # root layout + landing page
   globals.css                  # global styles + design tokens
 components/auth/AuthForm.tsx   # presentational auth form
+components/provider/          # provider shell, status badges, and filterable visit list
+utils/provider/               # server context, scoped queries, and display contracts
 utils/supabase/                # client / server / proxy (session) / dal (auth checks)
 proxy.ts                       # Next.js Proxy (Middleware equivalent)
 docs/                          # engineering context & architecture docs
