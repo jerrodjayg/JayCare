@@ -1,5 +1,7 @@
 # Epic sandbox: first Patient pull
 
+> Historical milestone notes below. The user has confirmed the sandbox launch and Patient retrieval work. The current backend now builds normalized visits; see [Epic visit backend](./epic-visits.md) for required migration/configuration, scopes, manual refresh, and debug verification. Statements below about discarded tokens and Patient-only scopes describe the previous implementation.
+
 ## Latest browser test
 
 After repeated HTTP 401 / invalid_client with Basic authentication despite the user's credential-save and redeploy checks, a local compatibility test now prefers client_secret_post when Epic advertises it. This uses the existing form-body authentication implementation over HTTPS. Basic remains supported when POST authentication is not advertised. The chosen method is shown in token errors; no secret is shown or logged. This is a diagnostic experiment, not a confirmed fix. Deploy and use a fresh launch without rotating credentials again. There is no automatic retry of an authorization code.

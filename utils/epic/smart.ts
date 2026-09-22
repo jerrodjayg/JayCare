@@ -6,6 +6,8 @@ export const TRANSACTION_SECONDS = 600;
 export type EpicConfig = { clientId: string; clientSecret: string; redirectUri: string };
 type Transaction = { state: string; verifier: string; issuer: string; tokenEndpoint: string; authMethod: string; expires: number };
 export type PatientSummary = { id: string; name: string; birthDate: string; gender: string };
+export type EpicSession = { issuer: string; accessToken: string; patientId: string; encounterId?: string; referralReferences?: string[]; expiresAt: number };
+export const VISIT_SCOPES = "launch user/Patient.r user/Encounter.rs user/Condition.rs user/MedicationRequest.rs user/AllergyIntolerance.rs user/Observation.rs user/DiagnosticReport.rs user/Procedure.rs user/CarePlan.rs user/ServiceRequest.rs";
 
 export class EpicError extends Error {
   status: number;
@@ -119,17 +121,17 @@ export async function startLaunch(params: URLSearchParams, config: EpicConfig, f
   const state = randomBytes(32).toString("base64url");
   const verifier = randomBytes(32).toString("base64url");
   const query = { response_type: "code", client_id: config.clientId, redirect_uri: config.redirectUri,
-    // Clinician-facing SMART v2: read the launched Patient by ID, without search.
+    // Clinician-facing SMART v2: read/search only the registered visit resource families.
     // EHR launch supplies patient context; launch/patient is for standalone selection.
-    scope: "launch user/Patient.r", aud: issuer, launch, state,
+    scope: VISIT_SCOPES, aud: issuer, launch, state,
     code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256" };
   for (const [key, value] of Object.entries(query)) authorize.searchParams.set(key, value);
   return { authorizationUrl: authorize.href, cookie: seal({ state, verifier, issuer, tokenEndpoint, authMethod,
     expires: Date.now() + TRANSACTION_SECONDS * 1000 }, config) };
 }
 
-export async function finishLaunch(params: URLSearchParams, cookie: string | undefined, config: EpicConfig,
-  fetcher: typeof fetch = fetch): Promise<PatientSummary> {
+export async function exchangeLaunch(params: URLSearchParams, cookie: string | undefined, config: EpicConfig,
+  fetcher: typeof fetch = fetch): Promise<EpicSession> {
   const tx = open(cookie, parameter(params, "state", 128), config);
   if (params.has("error")) throw new EpicError("Epic authorization was denied or failed. Relaunch JayCare from Epic.");
   const code = parameter(params, "code");
@@ -152,17 +154,34 @@ export async function finishLaunch(params: URLSearchParams, cookie: string | und
   if (typeof token.patient !== "string" || !/^[A-Za-z0-9.-]{1,64}$/.test(token.patient)) {
     throw new EpicError("Epic did not return valid patient context. Launch JayCare from a sandbox patient chart.", 502);
   }
-  const patient = await jsonRequest(`${tx.issuer.replace(/\/$/, "")}/Patient/${encodeURIComponent(token.patient)}`,
-    { headers: { Authorization: `Bearer ${token.access_token}`, Accept: "application/fhir+json" } }, fetcher,
+  if (token.encounter !== undefined && (typeof token.encounter !== "string" || !/^[A-Za-z0-9.-]{1,64}$/.test(token.encounter))) {
+    throw new EpicError("Epic returned invalid encounter context.", 502);
+  }
+  const seconds = typeof token.expires_in === "number" && token.expires_in > 0 ? Math.min(token.expires_in, 3600) : 300;
+  const referralReferences = Array.isArray(token.fhirContext) ? token.fhirContext.flatMap(value => {
+    if (!value || typeof value !== "object") return [];
+    const reference = (value as Record<string, unknown>).reference;
+    return typeof reference === "string" && /^ServiceRequest\/[A-Za-z0-9.-]{1,64}$/.test(reference) ? [reference] : [];
+  }).slice(0, 100) : [];
+  return { issuer: tx.issuer, accessToken: token.access_token, patientId: token.patient, referralReferences,
+    encounterId: token.encounter as string | undefined, expiresAt: Date.now() + seconds * 1000 };
+}
+
+// Compatibility helper for the original patient-only protocol tests and consumers.
+export async function finishLaunch(params: URLSearchParams, cookie: string | undefined, config: EpicConfig,
+  fetcher: typeof fetch = fetch): Promise<PatientSummary> {
+  const session = await exchangeLaunch(params, cookie, config, fetcher);
+  const patient = await jsonRequest(`${session.issuer.replace(/\/$/, "")}/Patient/${encodeURIComponent(session.patientId)}`,
+    { headers: { Authorization: `Bearer ${session.accessToken}`, Accept: "application/fhir+json" } }, fetcher,
     "Unable to retrieve the sandbox patient. Confirm Patient.Read (R4) access and relaunch.");
-  if (patient.resourceType !== "Patient" || patient.id !== token.patient) {
+  if (patient.resourceType !== "Patient" || patient.id !== session.patientId) {
     throw new EpicError("Epic returned an unexpected patient resource.", 502);
   }
   const names = Array.isArray(patient.name) ? patient.name.filter((n): n is Record<string, unknown> => !!n && typeof n === "object") : [];
   const name = names.find(n => n.use === "official") ?? names.find(n => n.use === "usual") ?? names[0];
   const parts = name ? [...(Array.isArray(name.given) ? name.given.filter(v => typeof v === "string") : []),
     typeof name.family === "string" ? name.family : ""].filter(Boolean).join(" ") : "";
-  return { id: token.patient, name: parts || (typeof name?.text === "string" ? name.text : "Not provided"),
+  return { id: session.patientId, name: parts || (typeof name?.text === "string" ? name.text : "Not provided"),
     birthDate: typeof patient.birthDate === "string" ? patient.birthDate : "Not provided",
     gender: typeof patient.gender === "string" ? patient.gender : "Not provided" };
 }

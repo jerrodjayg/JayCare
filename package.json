@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test:unit": "node --experimental-strip-types --test utils/rag/*.test.ts",
-    "test:epic": "node --experimental-strip-types --test tests/epic-smart.test.ts",
+    "test:epic": "node --experimental-strip-types --test tests/epic-*.test.ts",
     "test:invite": "node --experimental-strip-types tests/invite-validation.test.ts",
     "test:organization": "node --experimental-strip-types --test tests/organization-validation.test.ts",
     "test:db": "supabase test db",

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
-import { startLaunch, finishLaunch, SANDBOX_ISSUER, escapeHtml, type EpicConfig } from "../utils/epic/smart.ts";
+import { startLaunch, finishLaunch, exchangeLaunch, SANDBOX_ISSUER, VISIT_SCOPES, escapeHtml, type EpicConfig } from "../utils/epic/smart.ts";
 
 const config: EpicConfig = { clientId: "sandbox-client", clientSecret: "secret/with+symbols", redirectUri: "https://jaycare.example/ehr/callback" };
 const authorize = "https://fhir.epic.com/interconnect-fhir-oauth/oauth2/authorize";
@@ -12,6 +12,22 @@ const launchParams = () => new URLSearchParams({ iss: SANDBOX_ISSUER, launch: "o
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status });
 const discover: typeof fetch = async () => json(discovery);
 const callback = (url: string) => new URLSearchParams({ state: new URL(url).searchParams.get("state")!, code: "one-use-code" });
+
+test("visit session retains validated launch context and capped expiry, never a refresh token", async () => {
+  const launch = await startLaunch(launchParams(), config, discover);
+  const before = Date.now();
+  const session = await exchangeLaunch(callback(launch.authorizationUrl), launch.cookie, config, async () => json({
+    access_token: "token", refresh_token: "discard", token_type: "Bearer", patient: "p1", encounter: "e1", expires_in: 7200,
+    fhirContext: [{ reference: "ServiceRequest/ref1" }, { reference: "https://evil.example/ServiceRequest/ref2" }],
+  }));
+  assert.equal(session.patientId, "p1"); assert.equal(session.encounterId, "e1");
+  assert.deepEqual(session.referralReferences, ["ServiceRequest/ref1"]);
+  assert.ok(session.expiresAt >= before + 3600000 && session.expiresAt <= Date.now() + 3600000);
+  assert.ok(!JSON.stringify(session).includes("discard"));
+  await assert.rejects(exchangeLaunch(callback(launch.authorizationUrl), launch.cookie, config, async () => json({
+    access_token: "token", token_type: "Bearer", patient: "p1", encounter: "../wrong",
+  })), /invalid encounter/);
+});
 
 test("complete EHR launch discovers endpoints, uses confidential auth and PKCE, and returns only demographics", async () => {
   let calls = 0;
@@ -45,7 +61,7 @@ test("complete EHR launch discovers endpoints, uses confidential auth and PKCE, 
   challenge = query.get("code_challenge")!;
   assert.equal(query.get("aud"), SANDBOX_ISSUER);
   assert.equal(query.get("launch"), "opaque-launch");
-  assert.equal(query.get("scope"), "launch user/Patient.r");
+  assert.equal(query.get("scope"), VISIT_SCOPES);
   assert.equal(query.get("code_challenge_method"), "S256");
   assert.ok(!launch.cookie.includes(query.get("state")!));
   assert.ok(!launch.authorizationUrl.includes(config.clientSecret));
