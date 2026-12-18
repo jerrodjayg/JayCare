@@ -45,7 +45,18 @@ and authorization details.
 Still to come: visit creation/import, AI summary generation, editing/approval,
 delivery, and the patient view. A backend RAG prototype exists but is not wired
 into patient chat. The isolated Epic sandbox launch remains separate from the
-provider workflow; see [`docs/epic-sandbox.md`](./docs/epic-sandbox.md).
+provider workflow. See [`docs/epic-visits.md`](./docs/epic-visits.md).
+
+## Synthetic follow-up demo
+
+In development, open [After the visit](http://127.0.0.1:3000/demo/escalation)
+to compare a supported answer with missing information, conflicting dates,
+clarification, scheduling and urgent guidance. Try **Medication** and **Add
+to mock inbox**. It runs on fictional prompts only. Nothing reaches a clinic.
+The demo page returns 404 in production.
+
+See [Evidence and escalation](./docs/Evidence_and_Escalation.md) for the
+AI-01 through AI-05 deliverables, evaluation results and limitations.
 
 ## Getting started
 
@@ -85,6 +96,9 @@ Open [http://localhost:3000](http://localhost:3000).
 - `npm run lint` — run ESLint
 - `npm run test:provider` — provider query and display-rule tests with isolated fetches
 - `npm run test:provider:integration` — read-only checks against the local synthetic database
+- `npm run test:unit` — RAG, evidence, scoring, routing and mock inbox tests
+- `npm run rag:evidence -- --details` — reproduce the synthetic retrieval comparison and score the saved response audit
+- `npm run rag:evidence:generate` — optionally collect fresh, ungraded synthetic responses using local Ollama
 
 ## Project structure
 
