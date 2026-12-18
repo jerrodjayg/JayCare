@@ -1,7 +1,7 @@
 # JayCare Frontend Architecture
 
-Status: Provider workspace milestone 1. This documents the frontend file
-structure, the authentication flow, and the decisions behind them. Temporary
+This guide covers the provider workspace, the synthetic follow-up demo,
+the frontend file structure and the authentication flow. Temporary
 auth screens are intentionally minimal — the designer replaces them later, so
 **auth logic is kept separate from presentation**.
 
@@ -16,6 +16,7 @@ auth screens are intentionally minimal — the designer replaces them later, so
 
 ```
 app/
+  demo/escalation/        # Development-only synthetic questions and mock staff inbox
   auth/
     actions.ts            # "use server" — signInAction / signUpAction / signOutAction
   create-account/
@@ -213,6 +214,26 @@ status filters, direct unauthorized URLs, refresh, and desktop/mobile layouts.
 Also verify no-membership/empty states, recovery after a temporary read failure,
 logout from the error screen, and HTML-like notes rendered as plain text. These
 states can be exercised with isolated test responses without altering fixtures.
+
+## Synthetic questions and mock staff inbox
+
+`/demo/escalation` is a development-only page. A Server Component returns
+`notFound()` in other builds. The ordinary session proxy still runs on page
+requests. There is no sign-in requirement or visit query for this route.
+The interactive component and its CSS module live beside the page.
+
+The Client Component imports seven fictional prompts, one fictional approved
+revision and the pure evidence and routing functions. It keeps the active
+prompt ID and a deduplicated list of requested prompt IDs in React state.
+Only supported quotations appear as answers. An optional summary reveals the
+source lines, including both sides of the deliberate conflict. Routine and
+unsupported requests require an explicit click. Urgent guidance never offers
+a request. Reloading or resetting clears the mock inbox.
+
+No patient data, free-text entry, messaging adapter, persistence, or staff
+access is involved. Keep the fixtures fictional even in a production build,
+which can include the static JavaScript assets. See the
+[routing contract and demo walkthrough](./Evidence_and_Escalation.md).
 
 ## Internal JayCare authorization
 

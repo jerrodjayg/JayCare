@@ -15,7 +15,9 @@
     "test:provider:integration": "node --experimental-strip-types --env-file-if-exists=.env.local --test tests/provider-data.integration.test.ts",
     "test:db": "supabase test db",
     "rag:seed": "node --experimental-strip-types --env-file-if-exists=.env.local scripts/rag/seed.ts",
-    "rag:evaluate": "node --experimental-strip-types --env-file-if-exists=.env.local scripts/rag/evaluate.ts"
+    "rag:evaluate": "node --experimental-strip-types --env-file-if-exists=.env.local scripts/rag/evaluate.ts",
+    "rag:evidence": "node --experimental-strip-types scripts/rag/evidence/evaluate.ts",
+    "rag:evidence:generate": "node --experimental-strip-types scripts/rag/evidence/generate.ts"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.2.0",
