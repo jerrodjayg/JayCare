@@ -14,6 +14,8 @@
 // models are trained with that prefix on the query side only, and omitting it
 // measurably degrades retrieval.
 
+import { clinicalJsonRequest, safeClinicalOperation } from "../ai/privacy.ts";
+
 export type EmbeddingVector = number[];
 
 export interface EmbeddingProvider {
@@ -108,7 +110,11 @@ const postEmbeddings = async (
   apiKey: string,
   body: Record<string, unknown>,
 ): Promise<EmbeddingVector[]> => {
-  const response = await fetch(url, {
+  return safeClinicalOperation(async () => {
+  const payload = await clinicalJsonRequest({
+    provider: url === "https://api.openai.com/v1/embeddings" ? "openai" : "voyage",
+    endpoint: url, model: String(body.model),
+  }, {
     method: "POST",
     headers: {
       "content-type": "application/json",
@@ -117,20 +123,15 @@ const postEmbeddings = async (
     body: JSON.stringify(body),
   });
 
-  if (!response.ok) {
-    // Deliberately does not include the response body: provider errors can echo
-    // back the submitted input, which here is patient text.
-    throw new Error(`Embedding request failed with status ${response.status}.`);
-  }
-
-  const payload = (await response.json()) as {
+  const data = payload as {
     data: { embedding: number[]; index: number }[];
   };
   // Providers do not guarantee response order matches request order.
-  return payload.data
+  return data.data
     .slice()
     .sort((left, right) => left.index - right.index)
     .map((entry) => entry.embedding);
+  });
 };
 
 class OpenAiProvider implements EmbeddingProvider {
@@ -228,7 +229,7 @@ export const getEmbeddingProvider = (): EmbeddingProvider => {
       break;
     }
     default:
-      throw new Error(`Unknown RAG_EMBEDDING_PROVIDER "${selected}".`);
+      throw new Error("Unknown embedding provider.");
   }
 
   return cachedProvider;

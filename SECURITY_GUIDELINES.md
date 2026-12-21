@@ -1,5 +1,9 @@
 # JayCare Security Guidelines
 
+## Epic artifact workspace update — November 23, 2026
+
+See [docs/Summary_Workspace.md](docs/Summary_Workspace.md) for the current access and encryption boundaries. Epic launch sessions are bound to a verified JayCare user and administratively verified active sandbox connection. Saved artifacts are owner-private and require current organization membership and non-revoked connection/registration access. Server-only privileged clients have narrow encrypted-session, artifact insertion and validated summary-write responsibilities; normal reads use the caller's RLS client. This supersedes older blanket statements prohibiting all service-role use. Artifact snapshots and summaries use an independent server-only encryption key and separate authenticated contexts. Drafts are not indexed or delivered; approval never sends patient information.
+
 JayCare handles healthcare-related information. Every engineer must treat
 patient data as highly sensitive by default and design features with security
 and privacy as first-class requirements. This document covers secrets handling,

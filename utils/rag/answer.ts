@@ -15,6 +15,7 @@
 // happen, so the cheapest safe move is not to ask it.
 
 import { generationConfig } from "./config.ts";
+import { AiPrivacyError, clinicalJsonRequest, safeClinicalOperation } from "../ai/privacy.ts";
 import type { EmbeddingProvider } from "./embeddings.ts";
 import type { RagClient, VisitScope } from "./ingest.ts";
 import {
@@ -68,15 +69,18 @@ class OllamaGenerator implements AnswerGenerator {
   // parameter properties, which Node's type stripping cannot erase.
   private readonly baseUrl: string;
   private readonly model: string;
+  private readonly maximumOutputTokens: number;
 
-  constructor(baseUrl: string, model: string) {
+  constructor(baseUrl: string, model: string, maximumOutputTokens: number) {
+    this.maximumOutputTokens = maximumOutputTokens;
     // The prompt carries patient context. A remote plaintext Ollama host would
     // put it on the wire unencrypted, so fail closed rather than trusting the
     // operator to have set a safe URL.
-    const parsed = new URL(baseUrl);
+    let parsed: URL;
+    try { parsed = new URL(baseUrl); } catch { throw new AiPrivacyError(); }
     const isLoopback = ["127.0.0.1", "localhost", "::1", "[::1]"].includes(parsed.hostname);
     if (parsed.protocol !== "https:" && !isLoopback) {
-      throw new Error("OLLAMA_BASE_URL must be loopback or https: patient context is sent to it.");
+      throw new AiPrivacyError();
     }
     this.baseUrl = baseUrl;
     this.model = model;
@@ -84,8 +88,12 @@ class OllamaGenerator implements AnswerGenerator {
   }
 
   async generate(systemPrompt: string, userPrompt: string): Promise<string> {
-    const response = await fetch(new URL("/api/chat", this.baseUrl), {
+    return safeClinicalOperation(async () => {
+    const payload = await clinicalJsonRequest({ provider: "ollama", endpoint: new URL("/api/chat", this.baseUrl).href, model: this.model }, {
       method: "POST",
+      signal: AbortSignal.timeout(60000),
+      redirect: "error",
+      cache: "no-store",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         model: this.model,
@@ -96,19 +104,15 @@ class OllamaGenerator implements AnswerGenerator {
         ],
         options: {
           temperature: generationConfig.temperature,
-          num_predict: generationConfig.maximumOutputTokens,
+          num_predict: this.maximumOutputTokens,
         },
       }),
     });
 
-    if (!response.ok) {
-      throw new Error(`Ollama request failed with status ${response.status}.`);
-    }
-
-    const payload = (await response.json()) as { message?: { content?: string } };
-    const content = payload.message?.content?.trim();
+    const content = (payload as { message?: { content?: string } }).message?.content?.trim();
     if (!content) throw new Error("Ollama returned an empty response.");
     return content;
+    });
   }
 }
 
@@ -116,16 +120,22 @@ class AnthropicGenerator implements AnswerGenerator {
   readonly name: string;
   private readonly apiKey: string;
   private readonly model: string;
+  private readonly maximumOutputTokens: number;
 
-  constructor(apiKey: string, model: string) {
+  constructor(apiKey: string, model: string, maximumOutputTokens: number) {
+    this.maximumOutputTokens = maximumOutputTokens;
     this.apiKey = apiKey;
     this.model = model;
     this.name = `anthropic:${model}`;
   }
 
   async generate(systemPrompt: string, userPrompt: string): Promise<string> {
-    const response = await fetch("https://api.anthropic.com/v1/messages", {
+    return safeClinicalOperation(async () => {
+    const payload = await clinicalJsonRequest({ provider: "anthropic", endpoint: "https://api.anthropic.com/v1/messages", model: this.model }, {
       method: "POST",
+      signal: AbortSignal.timeout(60000),
+      redirect: "error",
+      cache: "no-store",
       headers: {
         "content-type": "application/json",
         "x-api-key": this.apiKey,
@@ -133,28 +143,23 @@ class AnthropicGenerator implements AnswerGenerator {
       },
       body: JSON.stringify({
         model: this.model,
-        max_tokens: generationConfig.maximumOutputTokens,
+        max_tokens: this.maximumOutputTokens,
         temperature: generationConfig.temperature,
         system: systemPrompt,
         messages: [{ role: "user", content: userPrompt }],
       }),
     });
 
-    if (!response.ok) {
-      // The body can echo the prompt, which contains patient context.
-      throw new Error(`Claude request failed with status ${response.status}.`);
-    }
-
-    const payload = (await response.json()) as {
+    const content = ((payload as {
       content?: { type: string; text?: string }[];
-    };
-    const content = (payload.content ?? [])
+    }).content ?? [])
       .filter((block) => block.type === "text")
       .map((block) => block.text ?? "")
       .join("")
       .trim();
     if (!content) throw new Error("Claude returned an empty response.");
     return content;
+    });
   }
 }
 
@@ -179,21 +184,21 @@ class ExtractiveGenerator implements AnswerGenerator {
  *  the module is imported. */
 export const createExtractiveGenerator = (): AnswerGenerator => new ExtractiveGenerator();
 
-export const getAnswerGenerator = (): AnswerGenerator => {
+export const getAnswerGenerator = (maximumOutputTokens = generationConfig.maximumOutputTokens): AnswerGenerator => {
   switch (generationConfig.provider) {
     case "ollama":
-      return new OllamaGenerator(generationConfig.ollamaBaseUrl, generationConfig.ollamaModel);
+      return new OllamaGenerator(generationConfig.ollamaBaseUrl, generationConfig.ollamaModel, maximumOutputTokens);
     case "anthropic": {
       const apiKey = process.env.ANTHROPIC_API_KEY;
       if (!apiKey) {
         throw new Error("ANTHROPIC_API_KEY is required for the anthropic generation provider.");
       }
-      return new AnthropicGenerator(apiKey, generationConfig.anthropicModel);
+      return new AnthropicGenerator(apiKey, generationConfig.anthropicModel, maximumOutputTokens);
     }
     case "extractive":
       return new ExtractiveGenerator();
     default:
-      throw new Error(`Unknown RAG_GENERATION_PROVIDER "${generationConfig.provider}".`);
+      throw new Error("Unknown generation provider.");
   }
 };
 
