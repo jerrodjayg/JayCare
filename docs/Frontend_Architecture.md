@@ -1,5 +1,7 @@
 # JayCare Frontend Architecture
 
+**November 23, 2026 update:** The artifact workspace, login continuation and Epic import flow are documented in [Summary_Workspace.md](Summary_Workspace.md). `/login` is now dynamic to support the fixed `next=epic` continuation. The existing visit-document workspace remains separate from the new private `/provider/artifacts` routes.
+
 Status: Provider workspace milestone 1. This documents the frontend file
 structure, the authentication flow, and the decisions behind them. Temporary
 auth screens are intentionally minimal — the designer replaces them later, so

@@ -1,5 +1,7 @@
 # Epic visit backend
 
+**November 23, 2026 update:** SMART sessions now require JayCare sign-in and an approved configured Epic connection, and are bound to the importing provider. Callback now redirects to `/ehr/import`; old unbound sessions require relaunch. The saved artifact and summary UI flow, configuration, authorization, and validation are described in `Summary_Workspace.md`.
+
 The working SMART authorization flow now creates an opaque browser session and redirects to `/ehr/visit`. No raw FHIR resources or Epic credentials are returned to the browser. The JSON response is the normalized `JayCareVisit` and does contain the authorized sandbox patient's clinical information.
 
 ## Setup

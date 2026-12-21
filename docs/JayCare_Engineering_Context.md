@@ -157,6 +157,10 @@ redact `/invite/*` paths.
 
 # EHR Integration Foundation
 
+**December 10, 2026 review:** [Epic_Database_Architecture_Review.md](Epic_Database_Architecture_Review.md) records the actual local schema, 436 passing database assertions, implementation fixes and proposed canonical patient/visit integration. Proposed relationships remain unimplemented pending architecture review.
+
+**November 23, 2026 update:** See `docs/Summary_Workspace.md` for the implemented login-bound Epic artifact import and summary review workflow. The older foundation-only statements below are historical. Artifacts are separate from the existing patients/visits schema; drafts are not indexed into RAG and approval does not deliver to patients. Server-only privileged clients now have narrowly bounded encrypted-session/artifact responsibilities, superseding the earlier blanket statement that none exists.
+
 The database now distinguishes vendor application metadata from
 organization-specific connection metadata. `ehr_app_registrations` represents
 a vendor, environment, and client ID issued for JayCare; one registration may
@@ -241,7 +245,11 @@ Claude is used **only for generation** — it is not the embedding provider.
 -   RLS blocks cross-organization access, but does **not** prevent mixing two
     visits within one organization. Retrieval must always filter
     `organization_id`, `patient_id`, and `visit_id` explicitly.
--   There is no service-role client in this repository, and there should not be.
+-   RAG uses signed-in, RLS-enforced clients. Separate server-only privileged
+    clients now exist for encrypted Epic sessions, validated artifact insertion
+    and the restricted summary-save RPC; they must not become a general RAG
+    or clinical authorization bypass. Artifact insertion still needs the
+    transactional authorization fix described in the December Epic review.
 -   When retrieval finds insufficient evidence the system refuses rather than
     answers. The refusal path is enforced in code — no model is called at all
     when the floor is not cleared — but **measurement has shown the floor does
