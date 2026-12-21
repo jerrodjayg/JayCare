@@ -1,7 +1,10 @@
-import type { NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/utils/supabase/proxy";
 
 export async function proxy(request: NextRequest) {
+  // This exact path contains only synthetic data. Its page returns 404 outside development.
+  // Skip Supabase here so visual review works without auth/database configuration.
+  if (request.nextUrl.pathname === "/dev/summary") return NextResponse.next();
   return updateSession(request);
 }
 

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ProviderShell,
@@ -66,6 +67,7 @@ export default async function ProviderDashboardPage({
         <span className={styles.eyebrow}>Your care workspace</span>
         <h1>Visits at a glance</h1>
         <p>Review visit documentation and keep track of patient summaries.</p>
+        <Link href="/provider/artifacts" prefetch={false}>Open my Epic imports →</Link>
       </div>
       <VisitList {...visits} />
     </ProviderShell>
