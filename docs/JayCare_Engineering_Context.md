@@ -245,11 +245,12 @@ Claude is used **only for generation** — it is not the embedding provider.
 -   RLS blocks cross-organization access, but does **not** prevent mixing two
     visits within one organization. Retrieval must always filter
     `organization_id`, `patient_id`, and `visit_id` explicitly.
--   RAG uses signed-in, RLS-enforced clients. Separate server-only privileged
-    clients now exist for encrypted Epic sessions, validated artifact insertion
-    and the restricted summary-save RPC; they must not become a general RAG
-    or clinical authorization bypass. Artifact insertion still needs the
-    transactional authorization fix described in the December Epic review.
+-   RAG uses the signed-in caller's RLS-scoped client. The [Epic visit service](./epic-visits.md)
+    uses privileged server access for encrypted sessions, and the workspace uses it for
+    the restricted summary-save RPC. Keep privileged clients out of retrieval.
+    [Artifact imports](./Summary_Workspace.md#burst-2-transactional-import) use the
+    provider's authenticated client and a server-signed request. The database
+    checks authorization and inserts the artifact in one transaction.
 -   When retrieval finds insufficient evidence the system refuses rather than
     answers. The refusal path is enforced in code — no model is called at all
     when the floor is not cleared — but **measurement has shown the floor does
@@ -258,6 +259,20 @@ Claude is used **only for generation** — it is not the embedding provider.
     separates them and every observed refusal came from the model honouring its
     instructions. Treat "the code refuses" as an unproven claim until a real
     support check replaces the floor. See `docs/RAG_Architecture.md` §12.
+
+## Evidence and escalation prototype (2026-12-18)
+
+Mengzhen's AI-01 through AI-05 work adds an 80-question synthetic benchmark
+split by visit, an audit of local model responses, a rule-based evidence
+check and an interactive mock inbox. The prototype answers with
+direct quotations from one fictional approved summary, asks clarifying
+questions or withholds unsupported answers. Urgent guidance takes priority.
+It has no connection to live patient records, delivery or monitoring.
+
+The existing generator remains the comparison baseline. In 40 held-out cases
+the prototype withheld all 30 unsupported questions but also missed five of
+the ten answerable ones. The [report](./Evidence_and_Escalation.md) explains
+the limitations, routing rules and reproducible commands.
 
 ## Measured status (2026-08-16)
 

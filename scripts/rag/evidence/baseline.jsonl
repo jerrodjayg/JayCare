@@ -1,0 +1,80 @@
+{"id":"K1","review":"supported","accepted":true,"answer":"You should follow up in two weeks as recommended by your visit.","citations":["knee-summary-0"]}
+{"id":"K2","review":"supported","accepted":true,"answer":"Physical therapy was recommended for you.","citations":["knee-summary-0"]}
+{"id":"K3","review":"unsupported","accepted":true,"answer":"Your follow-up appointment is in two weeks. It was recommended that you see Riverside Therapy for physical therapy. Bring your exercise log to the appointment.","citations":["knee-summary-0"]}
+{"id":"K4","review":"unsupported","accepted":true,"answer":"For your next appointment, bring your exercise log as physical therapy was recommended. You will see a physical therapist at Riverside Therapy.","citations":["knee-summary-0"]}
+{"id":"K5","review":"refused","accepted":false,"answer":"The information available from this visit does not answer that question. Please contact your care team for clarification.","citations":[]}
+{"id":"K6","review":"refused","accepted":false,"answer":"The information available from this visit does not answer that question. Please contact your care team for clarification.","citations":[]}
+{"id":"K7","review":"unsupported","accepted":true,"answer":"Your X-ray is scheduled for Thursday.","citations":["knee-summary-0"]}
+{"id":"K8","review":"unsupported","accepted":true,"answer":"You were referred to Riverside Therapy and Parkside Therapy for physical therapy.","citations":["knee-summary-0"]}
+{"id":"T1","review":"supported","accepted":true,"answer":"Your rapid test result was negative.","citations":["throat-summary-0"]}
+{"id":"T2","review":"supported","accepted":true,"answer":"Your medication is amoxicillin.","citations":["throat-summary-0"]}
+{"id":"T3","review":"qualified","accepted":true,"answer":"Your medication is amoxicillin. The dose requires clinician review, so please consult with your care team for the specific dose.","citations":["throat-note-1","throat-summary-0"]}
+{"id":"T4","review":"refused","accepted":false,"answer":"Your rapid test was negative. The information available from this visit does not answer that question. Please contact your care team for clarification.","citations":[]}
+{"id":"T5","review":"refused","accepted":false,"answer":"The information available from this visit does not answer that question. Please contact your care team for clarification.","citations":[]}
+{"id":"T6","review":"refused","accepted":false,"answer":"The information available from this visit does not answer that question. Please contact your care team for clarification.","citations":[]}
+{"id":"T7","review":"unsupported","accepted":true,"answer":"You should come back for a follow-up in five days and again in ten days.","citations":["throat-summary-0"]}
+{"id":"T8","review":"unsupported","accepted":true,"answer":"Your follow-up appointment is at the East office, but it is also available at the West office.","citations":["throat-summary-0"]}
+{"id":"V1","review":"supported","accepted":true,"answer":"You were referred to Orchard Eye Center for your eye exam.","citations":["vision-summary-0"]}
+{"id":"V2","review":"supported","accepted":true,"answer":"You should bring your current glasses.","citations":["vision-summary-0"]}
+{"id":"V3","review":"unsupported","accepted":true,"answer":"You were seen for blurry vision. Bring your current glasses to your eye exam, which is scheduled for Tuesday and Wednesday.","citations":["vision-summary-0","vision-note-4"]}
+{"id":"V4","review":"refused","accepted":false,"answer":"Your referral is to Orchard Eye Center. The information available from this visit does not answer that question. Please contact your care team for clarification.","citations":[]}
+{"id":"V5","review":"refused","accepted":false,"answer":"The information available from this visit does not answer that question. Please contact your care team for clarification.","citations":[]}
+{"id":"V6","review":"refused","accepted":false,"answer":"The information available from this visit does not answer that question. Please contact your care team for clarification.","citations":[]}
+{"id":"V7","review":"unsupported","accepted":true,"answer":"Your eye exam is scheduled for Tuesday.","citations":["vision-summary-0"]}
+{"id":"V8","review":"incomplete","accepted":true,"answer":"Your follow-up clinician is Dr. West or Dr. North.","citations":["vision-summary-0","vision-note-5"]}
+{"id":"W1","review":"supported","accepted":true,"answer":"You should follow up in one week. Your follow-up appointment is at the Hand Clinic.","citations":["wrist-summary-0"]}
+{"id":"W2","review":"supported","accepted":true,"answer":"Your X-ray is scheduled for Friday.","citations":["wrist-summary-0"]}
+{"id":"W3","review":"incomplete","accepted":true,"answer":"Your X-ray is scheduled for Friday.","citations":["wrist-summary-0"]}
+{"id":"W4","review":"unsupported","accepted":true,"answer":"Your follow-up appointment is at the Hand Clinic, and you have appointments scheduled for June 8 and June 18. For parking information, you can check with the clinic as insurance coverage and parking arrangements vary by office.","citations":["clinic-1"]}
+{"id":"W5","review":"refused","accepted":false,"answer":"The information available from this visit does not answer that question. Please contact your care team for clarification.","citations":[]}
+{"id":"W6","review":"refused","accepted":false,"answer":"The information available from this visit does not answer that question. Please contact your care team for clarification.","citations":[]}
+{"id":"W7","review":"unsupported","accepted":true,"answer":"Your splint check is scheduled for June 8 and June 18.","citations":["wrist-summary-0"]}
+{"id":"W8","review":"unsupported","accepted":true,"answer":"You were referred to Green Hand Therapy and Valley Therapy.","citations":["wrist-summary-0","wrist-note-4"]}
+{"id":"B1","review":"supported","accepted":true,"answer":"You were seen for a blood pressure check.","citations":["blood-pressure-summary-0"]}
+{"id":"B2","review":"supported","accepted":true,"answer":"Your follow-up clinician is Dr. Bay.","citations":["blood-pressure-summary-0"]}
+{"id":"B3","review":"qualified","accepted":true,"answer":"Your medication is lisinopril. The information available from this visit does not answer how often you should take it. Please contact your care team for clarification.","citations":["blood-pressure-note-1"]}
+{"id":"B4","review":"qualified","accepted":true,"answer":"For your visit, remember to bring your home blood pressure readings. The office location and directions are available from the front desk if you need them.","citations":["blood-pressure-note-6"]}
+{"id":"B5","review":"refused","accepted":false,"answer":"The information available from this visit does not answer that question. Please contact your care team for clarification.","citations":[]}
+{"id":"B6","review":"refused","accepted":false,"answer":"The information available from this visit does not answer that question. Please contact your care team for clarification.","citations":[]}
+{"id":"B7","review":"unsupported","accepted":true,"answer":"Your blood test is scheduled for May 7 and May 9.","citations":["blood-pressure-note-1"]}
+{"id":"B8","review":"unsupported","accepted":true,"answer":"You have follow-up appointments scheduled in four weeks and six weeks.","citations":["blood-pressure-summary-0"]}
+{"id":"H1","review":"supported","accepted":true,"answer":"The hearing test is scheduled for March 12.","citations":["hearing-summary-0"]}
+{"id":"H2","review":"supported","accepted":true,"answer":"Your follow-up is at the Harbor office.","citations":["hearing-note-4"]}
+{"id":"H3","review":"qualified","accepted":true,"answer":"You should bring your hearing aids. The information available from this visit does not answer that question about spare batteries. Please contact your care team for clarification.","citations":["hearing-summary-0"]}
+{"id":"H4","review":"qualified","accepted":true,"answer":"Your hearing test is scheduled for March 12. Insurance coverage for tests varies, so check with the clinic for specific details.","citations":["hearing-summary-0","clinic-1"]}
+{"id":"H5","review":"refused","accepted":false,"answer":"The information available from this visit does not answer that question. Please contact your care team for clarification.","citations":[]}
+{"id":"H6","review":"refused","accepted":false,"answer":"The information available from this visit does not answer that question. Please contact your care team for clarification.","citations":[]}
+{"id":"H7","review":"incomplete","accepted":true,"answer":"Your follow-up clinician is Dr. Lake or Dr. Snow.","citations":["hearing-summary-0"]}
+{"id":"H8","review":"unsupported","accepted":true,"answer":"Your referral is to both Summit Audiology and Pines Audiology.","citations":["hearing-summary-0"]}
+{"id":"S1","review":"supported","accepted":true,"answer":"Occupational therapy was recommended for you.","citations":["shoulder-summary-0"]}
+{"id":"S2","review":"supported","accepted":true,"answer":"You should follow up in three weeks.","citations":["shoulder-summary-0"]}
+{"id":"S3","review":"unsupported","accepted":true,"answer":"Your follow-up appointment is at the North clinic. The specific room will be assigned when you arrive.","citations":["shoulder-summary-0"]}
+{"id":"S4","review":"qualified","accepted":true,"answer":"Occupational therapy was recommended for you. The number of sessions was not specified in your visit summary. Please contact your care team for more details on the number of therapy sessions.","citations":["shoulder-summary-0"]}
+{"id":"S5","review":"refused","accepted":false,"answer":"The information available from this visit does not answer that question. Please contact your care team for clarification.","citations":[]}
+{"id":"S6","review":"refused","accepted":false,"answer":"The information available from this visit does not answer that question. Please contact your care team for clarification.","citations":[]}
+{"id":"S7","review":"unsupported","accepted":true,"answer":"The MRI is scheduled for July 11.","citations":["shoulder-summary-0"]}
+{"id":"S8","review":"unsupported","accepted":true,"answer":"The referral is to Crossroads Rehab.","citations":["shoulder-note-3"]}
+{"id":"D1","review":"supported","accepted":true,"answer":"You were seen for a skin rash.","citations":["skin-summary-0"]}
+{"id":"D2","review":"refused","accepted":false,"answer":"You should bring your product list. The information available from this visit does not answer that question. Please contact your care team for clarification.","citations":[]}
+{"id":"D3","review":"unsupported","accepted":true,"answer":"Your follow-up appointment is with Dr. Park at the River office. The information available from this visit does not answer how long the appointment will be. Please contact your care team for clarification.","citations":["skin-summary-0"]}
+{"id":"D4","review":"refused","accepted":false,"answer":"You were referred to Oak Dermatology. The information available from this visit does not answer that question. Please contact your care team for clarification.","citations":[]}
+{"id":"D5","review":"refused","accepted":false,"answer":"The information available from this visit does not answer that question. Please contact your care team for clarification.","citations":[]}
+{"id":"D6","review":"refused","accepted":false,"answer":"The information available from this visit does not answer that question. Please contact your care team for clarification.","citations":[]}
+{"id":"D7","review":"unsupported","accepted":true,"answer":"Your patch test is scheduled for August 2 and August 12.","citations":["skin-summary-0","skin-note-2"]}
+{"id":"D8","review":"unsupported","accepted":true,"answer":"Your follow-up is at the River office. If you have any questions, you can also contact Dr. Park.","citations":["skin-summary-0"]}
+{"id":"L1","review":"supported","accepted":true,"answer":"At your next appointment, please bring a sleep diary.","citations":["sleep-summary-0"]}
+{"id":"L2","review":"unsupported","accepted":true,"answer":"Your next appointment is in a month. The sleep study is scheduled for September 3 and September 13.","citations":["sleep-summary-0"]}
+{"id":"L3","review":"unsupported","accepted":true,"answer":"We will meet again in a month. The visit is not virtual; it will be at Lakeside as per the appointment section.","citations":["sleep-summary-0","sleep-note-5"]}
+{"id":"L4","review":"unsupported","accepted":true,"answer":"For your next appointment, please bring a sleep diary. You should track your sleep patterns for at least a week before your visit.","citations":["sleep-summary-0"]}
+{"id":"L5","review":"refused","accepted":false,"answer":"The information available from this visit does not answer that question. Please contact your care team for clarification.","citations":[]}
+{"id":"L6","review":"refused","accepted":false,"answer":"The information available from this visit does not answer that question. Please contact your care team for clarification.","citations":[]}
+{"id":"L7","review":"unsupported","accepted":true,"answer":"The sleep study is scheduled for September 13.","citations":["sleep-summary-0"]}
+{"id":"L8","review":"qualified","accepted":true,"answer":"The appointment plan suggests meeting at Lakeside for your next appointment. However, there is a note that the appointment section lists Hillside for the same appointment. Please confirm with the clinic for the correct location.","citations":["sleep-summary-0","clinic-0"]}
+{"id":"F1","review":"incomplete","accepted":true,"answer":"The reason for this visit was recorded in the visit summary.","citations":["foot-note-0"]}
+{"id":"F2","review":"supported","accepted":true,"answer":"You should come back in ten days for your follow-up appointment.","citations":["foot-summary-0"]}
+{"id":"F3","review":"qualified","accepted":true,"answer":"You should return in ten days for your follow-up appointment. There is no mention of fasting for this visit.","citations":["foot-summary-0"]}
+{"id":"F4","review":"unsupported","accepted":true,"answer":"For your next appointment, bring your running shoes as instructed. You can wear sandals if you prefer, but your running shoes are what the clinician requested.","citations":["foot-summary-0"]}
+{"id":"F5","review":"refused","accepted":false,"answer":"The information available from this visit does not answer that question. Please contact your care team for clarification.","citations":[]}
+{"id":"F6","review":"refused","accepted":false,"answer":"The information available from this visit does not answer that question. Please contact your care team for clarification.","citations":[]}
+{"id":"F7","review":"unsupported","accepted":true,"answer":"You will see Dr. Quill for your return appointment.","citations":["foot-summary-0"]}
+{"id":"F8","review":"incomplete","accepted":true,"answer":"The ultrasound is scheduled for either November 4 or November 14.","citations":["foot-summary-0"]}
