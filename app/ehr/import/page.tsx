@@ -2,16 +2,14 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireEpicAccess } from "@/utils/epic/access";
-import { getJayCareVisit, SESSION_COOKIE } from "@/utils/epic/visit-service";
+import { SESSION_COOKIE } from "@/utils/epic/visit-service";
 import { importArtifact } from "@/utils/artifacts/server";
 export const maxDuration = 90;
 async function saveImport() {
   "use server";
-  await requireEpicAccess();
   let id: string;
   try {
-    const visit = await getJayCareVisit((await cookies()).get(SESSION_COOKIE)?.value ?? "");
-    id = await importArtifact(visit);
+    id = await importArtifact((await cookies()).get(SESSION_COOKIE)?.value ?? "");
   } catch { redirect("/ehr/import?error=1"); }
   redirect(`/provider/artifacts/${id}`);
 }

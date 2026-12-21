@@ -2,6 +2,10 @@
 
 Date: December 10, 2026. Scope: local repository and local Docker Supabase only.
 
+## Burst 2 implementation update
+
+The transactional import RPC and composite artifact/connection foreign key now supersede the December 10 import-race and tenant-equality findings below. The original findings and migration inventory are retained as the pre-upgrade record. Both new migrations are additive to that history. The validation rehearsal retained the original artifact and both synthetic summary revisions, including approval metadata. Identity mappings and other proposed phases remain deferred. See [transactional import and signing-key operations](Summary_Workspace.md#burst-2-transactional-import).
+
 ## Decision summary
 
 **December 17, 2026 — Burst 1 AI privacy:** Summary prompt minimization and a mandatory per-request provider/endpoint/model approval gate are now implemented locally. The gate covers hosted embeddings as well as generation, rejects redirects, defaults to no approved network destinations, and sanitizes adapter failures. Unknown clinical dosage extensions block generation instead of losing evidence. This supersedes the earlier prompt-privacy finding below; minimization still leaves potentially protected information. See [workspace privacy controls and setup](Summary_Workspace.md#burst-1-ai-privacy-december-17-2026). None of this implements the proposed identity/schema/import transactions or later architecture phases.

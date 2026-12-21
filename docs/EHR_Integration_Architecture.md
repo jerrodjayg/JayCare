@@ -4,6 +4,8 @@
 
 **December 10, 2026:** See [Epic_Database_Architecture_Review.md](Epic_Database_Architecture_Review.md) for the running local catalog inventory, migration/test verification and proposed patient/visit/identity relationships. The proposal is not implemented. All 436 local database assertions now pass; production parity and live end-to-end Epic acceptance remain unverified.
 
+**Burst 2:** The authenticated import RPC verifies the server-signed Epic binding, locks authorization rows, and enforces connection/organization consistency at insertion. [Import contract and key rotation](Summary_Workspace.md#burst-2-transactional-import).
+
 **November 23, 2026 update:** The metadata-only scope below is historical. SMART retrieval is implemented in `docs/epic-visits.md`; authenticated, connection-bound artifact imports and the summary workspace are documented in `docs/Summary_Workspace.md`. The first version is sandbox-only with an explicitly configured, administratively verified connection.
 
 JayCare currently stores only the metadata needed to describe future EHR

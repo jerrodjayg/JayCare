@@ -11,14 +11,18 @@ export interface VisitStore {
   unlock(id: string, lock: string): Promise<void>;
 }
 export async function loadVisit(id: string, refresh: boolean, store: VisitStore, fetcher: typeof fetch = fetch): Promise<JayCareVisit> {
+  return (await loadBoundVisit(id, refresh, store, fetcher)).visit;
+}
+
+export async function loadBoundVisit(id: string, refresh: boolean, store: VisitStore, fetcher: typeof fetch = fetch) {
   const current = await store.load(id);
-  if (!refresh && current.visit) return current.visit;
+  if (!refresh && current.visit) return { session: current.session, visit: current.visit };
   const lock = await store.lock(id);
   try {
     const latest = await store.load(id);
-    if (!refresh && latest.visit) return latest.visit;
+    if (!refresh && latest.visit) return { session: latest.session, visit: latest.visit };
     // Coalesce refreshes whose caller observed the older snapshot before another pull completed.
-    if (refresh && latest.visit && latest.visit.lastRefreshedAt !== current.visit?.lastRefreshedAt) return latest.visit;
+    if (refresh && latest.visit && latest.visit.lastRefreshedAt !== current.visit?.lastRefreshedAt) return { session: latest.session, visit: latest.visit };
     const { data, issues } = await fetchVisitResources(latest.session, fetcher);
     // Do not replace a known snapshot with empty arrays caused by a failed refresh.
     if (latest.visit && issues.some(i => i.code === "unavailable" || i.code === "incomplete")) {
@@ -26,6 +30,6 @@ export async function loadVisit(id: string, refresh: boolean, store: VisitStore,
     }
     const visit = normalizeVisit(data, new Date().toISOString(), latest.visit?.pulledAt, issues);
     await store.save(id, lock, { session: latest.session, visit });
-    return visit;
+    return { session: latest.session, visit };
   } finally { await store.unlock(id, lock); }
 }

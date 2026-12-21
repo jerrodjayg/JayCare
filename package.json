@@ -15,6 +15,7 @@
     "test:provider": "node --experimental-strip-types --test tests/provider-visits.test.ts",
     "test:provider:integration": "node --experimental-strip-types --env-file-if-exists=.env.local --test tests/provider-data.integration.test.ts",
     "test:db": "supabase test db",
+    "test:epic:transactions": "node --experimental-strip-types --test tests/transactional-import.integration.test.ts",
     "rag:seed": "node --experimental-strip-types --env-file-if-exists=.env.local scripts/rag/seed.ts",
     "rag:evaluate": "node --experimental-strip-types --env-file-if-exists=.env.local scripts/rag/evaluate.ts"
   },

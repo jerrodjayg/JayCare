@@ -1,9 +1,12 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { requireEpicAccess } from "@/utils/epic/access";
+import { requireEpicAccess, sameBinding } from "@/utils/epic/access";
 import { encryptSession, decryptSession } from "@/utils/epic/session-crypto";
 import type { JayCareVisit } from "@/utils/epic/visit-types";
+import { getBoundImportVisit } from "@/utils/epic/visit-service";
+import { getConfig } from "@/utils/epic/server";
+import { signImport } from "./import-proof";
 import { validateSummary } from "./summary";
 
 function config() {
@@ -16,25 +19,24 @@ export const openArtifact = <T>(id: string, value: string, kind: "snapshot" | "s
 export function artifactWriter() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
 }
-export async function importArtifact(visit: JayCareVisit) {
+export async function importArtifact(sessionId: string) {
+  const { visit, session } = await getBoundImportVisit(sessionId);
   const { binding, client } = await requireEpicAccess();
-  if (visit.dataScope !== "encounter" || !visit.encounter.id) throw new Error("A visit encounter is required to import");
-  const key = createHash("sha256").update(JSON.stringify([visit.patient.id, visit.encounter.id, visit.lastRefreshedAt])).digest("hex");
-  const existing = await client.from("visit_artifacts").select("id").eq("owner_id", binding.userId).eq("connection_id", binding.connectionId).eq("import_key", key).maybeSingle();
-  if (existing.error) throw new Error("Artifact storage unavailable");
-  if (existing.data) return existing.data.id as string;
-  const id = randomUUID();
-  const db = artifactWriter();
-  const inserted = await db.from("visit_artifacts").insert({ id, owner_id: binding.userId, organization_id: binding.organizationId,
-    connection_id: binding.connectionId, import_key: key, encrypted_snapshot: sealArtifact(id, visit) });
-  if (inserted.error) {
-    if (inserted.error.code === "23505") {
-      const replay = await client.from("visit_artifacts").select("id").eq("owner_id", binding.userId).eq("connection_id", binding.connectionId).eq("import_key", key).single();
-      if (replay.data) return replay.data.id as string;
-    }
-    throw new Error("Artifact could not be saved");
+  if (!sameBinding(session.binding, binding) || visit.dataScope !== "encounter" ||
+      !visit.encounter.id || visit.encounter.id !== session.encounterId || visit.patient.id !== session.patientId) {
+    throw new Error("Encounter import unavailable");
   }
-  return id;
+  const id = randomUUID();
+  const snapshot = sealArtifact(id, visit);
+  const request = signImport({
+    actor: binding.userId, organization: binding.organizationId, connection: binding.connectionId,
+    artifact: id, clientId: getConfig().clientId, issuer: session.issuer,
+    importKey: createHash("sha256").update(JSON.stringify([visit.patient.id, visit.encounter.id, visit.lastRefreshedAt])).digest("hex"),
+    snapshot, expires: Math.min(Math.floor(Date.now() / 1000) + 60, Math.floor(session.expiresAt / 1000)),
+  }, process.env.EPIC_IMPORT_KEY_ID, process.env.EPIC_IMPORT_SIGNING_KEY);
+  const { data, error } = await client.rpc("import_epic_artifact", request);
+  if (error || typeof data !== "string") throw new Error("Artifact could not be saved");
+  return data;
 }
 export async function getArtifact(id: string) {
   const { client, binding } = await requireEpicAccess();

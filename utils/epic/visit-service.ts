@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { EpicError, type EpicSession } from "./smart";
 import { getConfig } from "./server";
 import { decryptSession, encryptSession, sessionHash } from "./session-crypto";
-import { loadVisit, type StoredVisitSession, type VisitStore } from "./visit-service-core";
+import { loadBoundVisit, loadVisit, type StoredVisitSession, type VisitStore } from "./visit-service-core";
 import { requireEpicAccess, sameBinding } from "./access";
 
 export const SESSION_COOKIE = "jaycare_epic_session";
@@ -63,4 +63,5 @@ const store: VisitStore = {
   },
 };
 export const getJayCareVisit = (id: string) => loadVisit(id, false, store);
+export const getBoundImportVisit = (id: string) => loadBoundVisit(id, false, store);
 export const refreshJayCareVisit = (id: string) => loadVisit(id, true, store);
