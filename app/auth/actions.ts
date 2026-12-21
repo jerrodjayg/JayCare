@@ -44,7 +44,7 @@ export async function signInAction(
     return { error: error.message };
   }
 
-  redirect("/provider/dashboard");
+  redirect(formData.get("next") === "epic" ? "/ehr/resume" : "/provider/dashboard");
 }
 
 export async function signUpAction(

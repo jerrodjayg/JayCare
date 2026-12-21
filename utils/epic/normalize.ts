@@ -58,7 +58,8 @@ export function normalizeVisit(data: VisitResources, now: string, pulledAt = now
     birthDate: str(p.birthDate), gender: str(p.gender) },
     encounter: { id: str(e.id), date: period(e.period), type: join(list(e.type).map(concept)), status: str(e.status) },
     reasonForVisit: [...new Set([...list(e.reasonCode).map(concept), ...data.reasons.map(r => concept(r.code))].filter((x): x is string => !!x))],
-    diagnoses: data.diagnoses.map(r => ({ id: str(r.id), name: concept(r.code) ?? "Not provided", code: join(list(obj(r.code).coding).map(c => str(c.code))) })),
+    diagnoses: data.diagnoses.map(r => ({ id: str(r.id), name: concept(r.code) ?? "Not provided", code: join(list(obj(r.code).coding).map(c => str(c.code))),
+      clinicalStatus: concept(r.clinicalStatus), verificationStatus: concept(r.verificationStatus) })),
     medications: data.medications.flatMap(r => {
       const ref = obj(r.medicationReference);
       const contained = list(r.contained).find(c => `#${c.id}` === ref.reference);
@@ -73,7 +74,8 @@ export function normalizeVisit(data: VisitResources, now: string, pulledAt = now
         route: concept(d.route) }));
     }),
     allergies: data.allergies.map(r => ({ id: str(r.id), substance: concept(r.code) ?? "Not provided",
-      reaction: join(list(r.reaction).flatMap(x => [...list(x.manifestation).map(concept), str(x.description)])) })),
+      reaction: join(list(r.reaction).flatMap(x => [...list(x.manifestation).map(concept), str(x.description)])),
+      clinicalStatus: concept(r.clinicalStatus), verificationStatus: concept(r.verificationStatus) })),
     vitals: data.vitals.flatMap(measurements),
     results: [...data.reports.map(r => ({ name: concept(r.code) ?? "Not provided", value: str(r.conclusion),
       interpretation: join(list(r.conclusionCode).map(concept)), date: date(r), status: str(r.status) })), ...data.resultObservations.flatMap(measurements)],

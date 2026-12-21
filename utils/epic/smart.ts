@@ -4,9 +4,10 @@ import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes, ti
 export const SANDBOX_ISSUER = "https://fhir.epic.com/interconnect-fhir-oauth/api/FHIR/R4";
 export const TRANSACTION_SECONDS = 600;
 export type EpicConfig = { clientId: string; clientSecret: string; redirectUri: string };
-type Transaction = { state: string; verifier: string; issuer: string; tokenEndpoint: string; authMethod: string; expires: number };
+type Binding = { userId: string; connectionId: string; organizationId: string };
+type Transaction = { state: string; verifier: string; issuer: string; tokenEndpoint: string; authMethod: string; expires: number; binding?: Binding };
 export type PatientSummary = { id: string; name: string; birthDate: string; gender: string };
-export type EpicSession = { issuer: string; accessToken: string; patientId: string; encounterId?: string; referralReferences?: string[]; expiresAt: number };
+export type EpicSession = { issuer: string; accessToken: string; patientId: string; encounterId?: string; referralReferences?: string[]; expiresAt: number; binding?: Binding };
 export const VISIT_SCOPES = "launch user/Patient.r user/Encounter.rs user/Condition.rs user/MedicationRequest.rs user/AllergyIntolerance.rs user/Observation.rs user/DiagnosticReport.rs user/Procedure.rs user/CarePlan.rs user/ServiceRequest.rs";
 
 export class EpicError extends Error {
@@ -100,7 +101,7 @@ function open(cookie: string | undefined, state: string, config: EpicConfig): Tr
   }
 }
 
-export async function startLaunch(params: URLSearchParams, config: EpicConfig, fetcher: typeof fetch = fetch) {
+export async function startLaunch(params: URLSearchParams, config: EpicConfig, fetcher: typeof fetch = fetch, binding?: Binding) {
   const issuer = validateIssuer(parameter(params, "iss"));
   const launch = parameter(params, "launch");
   const discovery = await jsonRequest(`${issuer.replace(/\/$/, "")}/.well-known/smart-configuration`,
@@ -127,7 +128,7 @@ export async function startLaunch(params: URLSearchParams, config: EpicConfig, f
     code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256" };
   for (const [key, value] of Object.entries(query)) authorize.searchParams.set(key, value);
   return { authorizationUrl: authorize.href, cookie: seal({ state, verifier, issuer, tokenEndpoint, authMethod,
-    expires: Date.now() + TRANSACTION_SECONDS * 1000 }, config) };
+    expires: Date.now() + TRANSACTION_SECONDS * 1000, binding }, config) };
 }
 
 export async function exchangeLaunch(params: URLSearchParams, cookie: string | undefined, config: EpicConfig,
@@ -164,7 +165,7 @@ export async function exchangeLaunch(params: URLSearchParams, cookie: string | u
     return typeof reference === "string" && /^ServiceRequest\/[A-Za-z0-9.-]{1,64}$/.test(reference) ? [reference] : [];
   }).slice(0, 100) : [];
   return { issuer: tx.issuer, accessToken: token.access_token, patientId: token.patient, referralReferences,
-    encounterId: token.encounter as string | undefined, expiresAt: Date.now() + seconds * 1000 };
+    encounterId: token.encounter as string | undefined, expiresAt: Date.now() + seconds * 1000, binding: tx.binding };
 }
 
 // Compatibility helper for the original patient-only protocol tests and consumers.

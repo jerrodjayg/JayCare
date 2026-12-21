@@ -5,6 +5,7 @@ import { EpicError, type EpicSession } from "./smart";
 import { getConfig } from "./server";
 import { decryptSession, encryptSession, sessionHash } from "./session-crypto";
 import { loadVisit, type StoredVisitSession, type VisitStore } from "./visit-service-core";
+import { requireEpicAccess, sameBinding } from "./access";
 
 export const SESSION_COOKIE = "jaycare_epic_session";
 function database() {
@@ -18,6 +19,8 @@ function hash(id: string) {
 }
 function storageError() { return new EpicError("Epic visit storage is unavailable.", 503); }
 export async function createVisitSession(session: EpicSession): Promise<string> {
+  const { binding } = await requireEpicAccess();
+  if (!sameBinding(session.binding, binding)) throw new EpicError("Epic session access denied.", 403);
   const db = database(), id = randomBytes(32).toString("base64url"), idHash = hash(id);
   // Request-driven expiry cleanup only; never fetches Epic and uses no timer.
   const cleanup = await db.from("epic_visit_sessions").delete().lt("expires_at", new Date().toISOString());
@@ -29,11 +32,13 @@ export async function createVisitSession(session: EpicSession): Promise<string> 
 }
 const store: VisitStore = {
   async load(id) {
+    const { binding } = await requireEpicAccess();
     const idHash = hash(id);
     const { data, error } = await database().from("epic_visit_sessions").select("encrypted_payload,expires_at").eq("id_hash", idHash).maybeSingle();
     if (error) throw storageError();
     if (!data || Date.parse(data.expires_at) <= Date.now()) throw new EpicError("Epic session expired. Relaunch JayCare from Epic.", 401);
     const value = decryptSession<StoredVisitSession>(data.encrypted_payload, idHash, getConfig());
+    if (!sameBinding(value.session.binding, binding)) throw new EpicError("Epic session access denied.", 403);
     if (value.session.expiresAt <= Date.now()) throw new EpicError("Epic session expired. Relaunch JayCare from Epic.", 401);
     return value;
   },

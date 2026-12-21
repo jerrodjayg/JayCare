@@ -13,6 +13,16 @@ const json = (value: unknown, status = 200) => new Response(JSON.stringify(value
 const discover: typeof fetch = async () => json(discovery);
 const callback = (url: string) => new URLSearchParams({ state: new URL(url).searchParams.get("state")!, code: "one-use-code" });
 
+test("sealed launch preserves the server-established provider and connection binding", async () => {
+  const binding = { userId: "provider-one", connectionId: "connection-one", organizationId: "organization-one" };
+  const launch = await startLaunch(launchParams(), config, discover, binding);
+  assert.ok(!launch.authorizationUrl.includes("provider-one"));
+  const session = await exchangeLaunch(callback(launch.authorizationUrl), launch.cookie, config, async () => json({
+    access_token: "test-token", token_type: "Bearer", patient: "p1", encounter: "e1", expires_in: 300,
+  }));
+  assert.deepEqual(session.binding, binding);
+});
+
 test("visit session retains validated launch context and capped expiry, never a refresh token", async () => {
   const launch = await startLaunch(launchParams(), config, discover);
   const before = Date.now();

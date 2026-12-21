@@ -66,7 +66,8 @@ export const updateSession = async (request: NextRequest) => {
   // Keep authenticated users out of the auth pages.
   if (user && isAuthRoute) {
     const url = request.nextUrl.clone();
-    url.pathname = "/provider/dashboard";
+    url.pathname = request.nextUrl.searchParams.get("next") === "epic" ? "/ehr/resume" : "/provider/dashboard";
+    url.search = "";
     return redirectPreservingCookies(url, supabaseResponse);
   }
 

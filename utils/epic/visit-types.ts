@@ -4,9 +4,9 @@ export type JayCareVisit = {
   patient: { id: string; name: string; birthDate?: string; gender?: string };
   encounter: { id?: string; date?: string; type?: string; status?: string };
   reasonForVisit: string[];
-  diagnoses: { id?: string; name: string; code?: string }[];
+  diagnoses: { id?: string; name: string; code?: string; clinicalStatus?: string; verificationStatus?: string }[];
   medications: { id?: string; name: string; dose?: string; frequency?: string; route?: string; status?: string; instructions?: string; dosageDetails?: string; authoredOn?: string }[];
-  allergies: { id?: string; substance: string; reaction?: string }[];
+  allergies: { id?: string; substance: string; reaction?: string; clinicalStatus?: string; verificationStatus?: string }[];
   vitals: Measurement[];
   results: Measurement[];
   procedures: { name: string; status?: string; date?: string }[];

@@ -41,7 +41,7 @@ const COPY: Record<
  * `@/app/auth/actions` Server Actions so the UI can be swapped by the designer
  * without touching auth behavior.
  */
-export default function AuthForm({ mode }: { mode: AuthMode }) {
+export default function AuthForm({ mode, next }: { mode: AuthMode; next?: "epic" }) {
   const action = mode === "signup" ? signUpAction : signInAction;
   const copy = COPY[mode];
 
@@ -52,6 +52,7 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
 
   return (
     <form action={formAction} className="auth-form">
+      {next && <input type="hidden" name="next" value={next} />}
       <div className="auth-field">
         <label htmlFor="email">Email</label>
         <input
