@@ -8,11 +8,13 @@ The transactional import RPC and composite artifact/connection foreign key now s
 
 ## Decision summary
 
+For current status see the [engineering decision index](JayCare_Engineering_Context.md#approved-decisions). The agreed direction is organization-specific canonical patient and visit IDs with vendor-independent mappings, provider-private evidence and preserved summary revisions. The proposed ERD, column definitions, visibility model, identity-resolution transaction and backfill below await Burst 3 review. Phase numbers in this historical review describe design steps and do not correspond to burst numbers.
+
 **December 17, 2026 — Burst 1 AI privacy:** Summary prompt minimization and a mandatory per-request provider/endpoint/model approval gate are now implemented locally. The gate covers hosted embeddings as well as generation, rejects redirects, defaults to no approved network destinations, and sanitizes adapter failures. Unknown clinical dosage extensions block generation instead of losing evidence. This supersedes the earlier prompt-privacy finding below; minimization still leaves potentially protected information. See [workspace privacy controls and setup](Summary_Workspace.md#burst-1-ai-privacy-december-17-2026). None of this implements the proposed identity/schema/import transactions or later architecture phases.
 
 Keep `patients` and `visits` as the canonical organization-scoped clinical identities. Add connection-scoped external identity mappings and link the existing provider-private `visit_artifacts` to those visits. Reuse artifacts as immutable imported evidence plus private drafting workspaces; do not build another patient/visit hierarchy. Do not copy private artifact drafts into the broadly organization-readable `summaries` table.
 
-**Everything in the proposed-design sections is a recommendation for review, not an implemented migration.** No new migration or database relationship was created. No production database was accessed, no deployment was made, no database was reset, and no commit or branch was created. SMS, delivery, portals, PDFs and new RAG behavior are outside this work.
+The December 10 review created no new migration. The following inventory and findings describe that review unless a later update explicitly supersedes them.
 
 ## Evidence and validation
 
@@ -84,7 +86,7 @@ All 15 repository migrations are now applied locally in filename order. Existing
 
 The final migration depends on `private` schema, memberships, EHR registrations/connections and auth users. The separate session table is needed by the application flow even though there is no SQL FK from artifacts to sessions. No migration was edited or regenerated during this task. Do not replay old migrations directly over populated tables or reset valuable data.
 
-## Current database inventory
+## Database inventory before Burst 2
 
 Notation: `?` means nullable; other columns are NOT NULL. UUID `id` defaults to `gen_random_uuid()` unless stated otherwise. All listed `created_at` values default to `now()`. PKs and unique constraints create btree indexes automatically. Text/UUID metadata is sensitive even where it is not encrypted. At-rest infrastructure encryption is separate from the application encryption described here.
 
@@ -207,7 +209,9 @@ Purpose: one current plain-text summary per canonical visit, consumed by provide
 
 `visit_sources` belongs to `(organization,patient,visit)` via composite FK and contains plaintext `source_text`; it has source type and creation timestamp, with visit/time and tenant/patient/visit indexes. `document_chunks`, conversations and citation relations are already attached to canonical visits. Do not repurpose source text as a second copy of encrypted Epic snapshots or call ingestion as a side effect of import/approval. `patient_access` is a hashed-token schema with no direct browser table privileges; it does not establish a shipped portal. `internal_admins` is UUID-only administrative authorization and grants no customer clinical ownership by itself.
 
-## Current Epic import trace (verified code path)
+## Epic import trace before Burst 2
+
+For the current authorization and write path, see [Burst 2 transactional import](Summary_Workspace.md#burst-2-transactional-import). Future identity work must retain its authenticated caller, signed request and locked authorization checks.
 
 1. Epic launches `/ehr/launch` with `iss` and `launch`. The exact sandbox issuer, callback origin, launch syntax and endpoint discovery are validated. If signed out, encrypted ten-minute pending context is stored in an HttpOnly cookie and the user follows the fixed `next=epic` login continuation.
 2. `requireEpicAccess()` validates the Supabase user and calls `authorized_epic_connection` for the single server-configured `EPIC_CONNECTION_ID`. The SQL checks membership, approved active connection, sandbox Epic registration, matching client ID/endpoint and registration activity. No Epic clinician-to-JayCare account assertion is implemented.

@@ -25,11 +25,10 @@ This file defines how coding agents must operate while working in this repositor
 - After changes, summarize what was modified and call out any potential risks.
 
 ## Project Documentation
-This codebase is new and its architecture is still evolving. Living documentation of how it's structured, how data flows, and how things work lives in `docs/` — currently `docs/JayCare_Engineering_Context.md` (product overview, user flows, tech stack, RAG pipeline, sprint responsibilities, coding standards). More docs will be added here over time as the project matures (e.g., architecture diagrams, schema references, API contracts).
-- Read the relevant doc(s) in `docs/` before starting non-trivial work, in addition to reading the actual code — the docs give the "why" and intended design that the code alone won't show.
-- Treat `docs/` as authoritative for intent, but the codebase as authoritative for current truth — if they disagree, flag the discrepancy to the user rather than silently trusting either one.
-- Whenever an approved change alters architecture, data flow, the tech stack, database schema, API contracts, RAG/retrieval behavior, or team/module responsibilities, update the relevant doc(s) in `docs/` as part of that same change so documentation never drifts from reality. Call out the doc updates explicitly in your after-action summary.
-- Purely local/cosmetic changes (styling tweaks, small bug fixes, minor refactors that don't change structure or data flow) don't require a doc update — use judgment, and ask if unsure whether a change is doc-worthy.
+- Start each implementation task with [JayCare Engineering Context](docs/JayCare_Engineering_Context.md). Follow its links to the relevant subsystem documents, then inspect the current branch, code, migrations and tests. Dated reviews and root-level status reports describe their own snapshots.
+- Use the documented decisions for intent and the checked-out implementation for current behavior. Flag discrepancies to the user. Distinguish approved direction, verified implementation and pending proposals. A roadmap entry, ERD, branch or passing prototype grants no implementation, release or Git approval.
+- After every implementation task, update the relevant existing document in the same change. Record the resulting behavior, tests run and outcomes, limitations and open decisions. A small local fix needs only a brief entry in its owning document. Update the engineering context when a decision, milestone, contract, responsibility or roadmap item changes. Link to the detailed source instead of copying it.
+- Keep documentation free of patient data, secrets, credentials, real identifiers and raw logs. Report the docs updated and outstanding verification in the final summary.
 - If no doc exists yet for a new area you're building (e.g., a new subsystem), propose creating one rather than leaving that context undocumented — but confirm with the user first, per the permission rules above.
 
 ## Security Best Practices

@@ -1,5 +1,56 @@
 # JayCare Engineering Context
 
+## Start here
+
+This is the decision and status index for JayCare. Read the relevant guide before changing a subsystem. Check the branch and migrations against this record. The two root-level project and RAG status reports, dated measurements and Sprint 1 assignments are historical snapshots.
+
+| Engineering question | Detailed source |
+| --- | --- |
+| How do staff log in, join an organization and navigate provider views? | [Authentication](#authentication), [frontend architecture](Frontend_Architecture.md) and [provider milestone](Milestone_1_Implementation.md) |
+| How are EHR registrations, connections and encounters authorized? | [EHR architecture](EHR_Integration_Architecture.md) and [Epic visit backend](epic-visits.md) |
+| How do import, review, approval, AI controls and key rotation work? | [Summary workspace](Summary_Workspace.md) and [security guidelines](../SECURITY_GUIDELINES.md) |
+| What exists in Postgres and what is proposed for canonical identity? | [Database review and ERD](Epic_Database_Architecture_Review.md#proposed-entity-relationship-diagram) |
+| How are retrieval scope, patient access and evidence tested? | [RAG architecture](RAG_Architecture.md), [database handoff](JayCare_RAG_Database_Handoff.md) and [evidence decision contract](Evidence_and_Escalation.md#decision-contract) |
+
+## Approved decisions
+
+These constraints guide future work. Implementing pending features still requires explicit approval under [AGENTS.md](../AGENTS.md).
+
+- **Organization and identity.** Organization administrators enter through invitations and invite providers into their organization. Verify membership and role for the requested operation. Keep internal administration separate. Each organization owns its patient records. Reuse JayCare patient and visit UUIDs as canonical IDs. Resolve external identifiers through separate, EHR-independent patient and encounter mappings scoped to an organization and verified source. Never automatically merge people across organizations or infer identity from demographics.
+- **Artifacts and summaries.** A canonical visit may have several private workspaces. Keep immutable encrypted evidence, provider ownership, revision conflict checks and approval history. Linking an artifact must preserve its revisions and avoid copying its summary into legacy summaries or retrieval sources. Approval alone authorizes no publication, indexing, delivery or patient access.
+- **AI privacy.** Minimize evidence and treat remaining clinical text as sensitive. Require explicit provider, endpoint and model approval for each outbound generation or embedding request. Default to denial. Keep clinical inputs, responses and credentials out of logs and diagnostics.
+- **Import authorization.** Derive the provider from authenticated context. Bind the server-verified encounter to that provider and organization. Active members with either role (`admin` or `member`) may import through an approved active connection with a valid registration. Check authorization under database locks on every insert and replay. Enforce tenant consistency in the database.
+- **Patient verification.** Before disclosing a summary or enabling patient chat, verify the recipient and resolve one authorized organization, patient, visit and released revision on the server. An EHR match identifies a chart. It provides no proof of the recipient's identity. The existing `patient_access` table stores a visit-scoped token hash. The verification protocol and access endpoint are pending.
+- **Evidence sufficiency.** Require direct, consistent support for every requested detail within authorized evidence. Similarity scores and citations alone cannot establish sufficiency. Clarify ambiguity, withhold unsupported or conflicting answers, and prioritize urgent routing. Keep a provider follow-up request distinct from confirmed delivery or monitoring.
+
+## Implementation checkpoints
+
+The last combined local check was on `integration/burst-2-pr-5` at `6ba4c50`. Local `main` was at `a0abaae`. Check the current checkout before relying on a feature. These results establish local behavior only.
+
+| Milestone | Verified scope | Boundary |
+| --- | --- | --- |
+| Provider and Epic baseline, including Burst 1, `7c014f2` | Staff sign-in, sandbox SMART launch, private encounter artifacts, summary editing and approval, prompt minimization and outbound AI controls | The legacy visit dashboard and imported artifact workspace use separate data paths. |
+| Burst 2, `b027abe` | [Signed transactional import](Summary_Workspace.md#burst-2-transactional-import), organization constraint, concurrent revocation and duplicate handling | Local migration rehearsal preserved the artifact and two revisions. Live browser import through approval remains unverified. |
+| PR #5, `841d227`, integrated locally | [Synthetic evidence evaluation and mock escalation inbox](Evidence_and_Escalation.md) coexist with Burst 2. | The prototype does not gate the existing answer generator or provide a staffed queue. No patient release has been verified. |
+
+## Remaining roadmap and decisions
+
+1. **Burst 3 awaits approval.** Plan automatic patient and visit resolution during an authorized import, then link provider-private artifacts. Review the [proposed schema and migration tests](Epic_Database_Architecture_Review.md#phased-implementation-plan-approval-required-before-schema-work) first. Decide imported identity visibility before populating organization-readable tables. Also settle incomplete demographics and dates, key rotation, replay versus changed evidence, and reconciliation of unlinked legacy artifacts. The mapping direction is agreed. The detailed schema, backfill and reader changes are proposals.
+2. **Patient access and release remain pending.** Define verification, expiry, revocation, recovery, the approved revision eligible for release and recipient-scoped access tests before enabling delivery or chat. Keep provider approval and patient release separately auditable.
+3. **Evidence and escalation require a separate integration decision.** Evaluate fresh cases and safety routing, establish responsibility for follow-up, and design authorized, durable, idempotent requests before connecting real users. See [integration boundaries](Evidence_and_Escalation.md#integration-boundaries).
+4. **Sandbox acceptance and operational readiness.** Verify the complete authenticated workflow, access revocation, retention, key recovery and audit controls. Production changes require separate authorization.
+
+## Verification and handoff
+
+Use synthetic fixtures and a local database. Choose checks by the behavior changed and record failures and skipped checks. For combined backend changes, run the following baseline.
+
+- Run `npm run test:unit`, `test:epic`, `test:artifacts`, `test:invite`, `test:organization` and `test:provider` through npm. The unit script alone covers only RAG and AI privacy. Run `npm run test:provider:integration` with verified loopback configuration.
+- For database or import changes run `npm run test:db -- --local` and `npm run test:epic:transactions`. Rehearse upgrades on populated synthetic data without a reset. Verify tenant isolation, owner privacy, both revocation orderings, duplicate imports, rollback and revision preservation.
+- For evidence changes run the [synthetic replay and sensitivity checks](Evidence_and_Escalation.md#reproduce-the-evaluation). Verify both refusal behavior and missed supported answers. Check that disallowed AI calls fail closed.
+- Run `npx tsc --noEmit`, `npm run lint` and a local `npm run build`. Follow the independent correctness, security and data-leakage review requirements in [AGENTS.md](../AGENTS.md).
+
+At the combined checkpoint, 156 unit tests, 447 database assertions, nine import scenarios, six provider integration tests, both evidence replays, the AI denial check, type checking and the build passed. Full lint reported 14 existing navigation errors in `app/privacy/page.tsx`. These counts describe that revision. Record fresh results after each implementation task in the owning guide.
+
 # Overview
 
 JayCare is an AI-powered post-visit care platform for healthcare
@@ -18,19 +69,19 @@ record storage. JayCare focuses on the experience after the visit.
 
 ------------------------------------------------------------------------
 
-# Primary User Flow
+# Target user flow
 
 ## Provider
 
 1.  Log in
-2.  Import a patient visit (mock EHR for V1)
+2.  Import an authorized patient encounter
 3.  Generate an AI summary
 4.  Review and edit the summary
-5.  Approve and send to the patient
+5.  Approve the summary, then separately authorize patient release and delivery
 
 ## Patient
 
-1.  Receive secure access
+1.  Verify identity and receive visit-scoped access
 2.  View visit summary
 3.  View medications and important test results
 4.  Ask follow-up questions
@@ -155,49 +206,11 @@ redact `/invite/*` paths.
 
 ------------------------------------------------------------------------
 
-# EHR Integration Foundation
+# EHR and AI boundaries
 
-**December 10, 2026 review:** [Epic_Database_Architecture_Review.md](Epic_Database_Architecture_Review.md) records the actual local schema, 436 passing database assertions, implementation fixes and proposed canonical patient/visit integration. Proposed relationships remain unimplemented pending architecture review.
+A vendor application registration can serve several organizations. Each organization controls its own verified connection and approval lifecycle. An issuer URL alone cannot establish ownership. Use the [connection model](EHR_Integration_Architecture.md) for metadata and the [workspace contract](Summary_Workspace.md) for signed imports, draft generation and revision handling.
 
-**November 23, 2026 update:** See `docs/Summary_Workspace.md` for the implemented login-bound Epic artifact import and summary review workflow. The older foundation-only statements below are historical. Artifacts are separate from the existing patients/visits schema; drafts are not indexed into RAG and approval does not deliver to patients. Server-only privileged clients now have narrowly bounded encrypted-session/artifact responsibilities, superseding the earlier blanket statement that none exists.
-
-The database now distinguishes vendor application metadata from
-organization-specific connection metadata. `ehr_app_registrations` represents
-a vendor, environment, and client ID issued for JayCare; one registration may
-be shared by multiple organizations. `ehr_connections` represents a clinic's
-independent connection lifecycle and FHIR base URL. Authenticated organization
-members can read only their own connection rows, while app registrations and
-all direct lifecycle writes remain unavailable to browser roles.
-
-The approved data contract prohibits secrets, tokens, private keys, credential
-references, and PHI in this foundation; future privileged writers must enforce
-that rule because text columns cannot classify their contents. A FHIR base URL
-is not assumed to identify an organization globally and must later be
-canonicalized and verified by privileged server code. Only active connections
-will eventually be eligible for SMART launches. SMART/OAuth flows, credential
-management, launch sessions, audit events, FHIR requests, and imports remain
-future work; this schema does not connect JayCare to an EHR.
-
-See **`docs/EHR_Integration_Architecture.md`** for the table boundary,
-lifecycle, access model, and explicitly deferred capabilities.
-
-------------------------------------------------------------------------
-
-# AI Stack
-
-## LLM
-
-Claude
-
-Responsibilities:
-
--   Patient summary generation
--   Patient follow-up assistant
--   Grounded answers only
-
-Claude should never answer without retrieved context.
-
-------------------------------------------------------------------------
+Summary generation and RAG share generation adapters for local Ollama and Anthropic. Summary prompts use saved encounter evidence. Follow-up retrieval uses separately scoped sources. Apply [Burst 1 privacy controls](Summary_Workspace.md#burst-1-ai-privacy-december-17-2026) to both paths.
 
 # Retrieval Augmented Generation (RAG)
 
@@ -233,7 +246,7 @@ patient question
   -> match_document_chunks      scoped to organization + patient + visit
    + match_organization_chunks  scoped to organization, approved only
   -> rank (visit evidence weighted above organization evidence)
-  -> insufficient evidence? refuse WITHOUT calling a model
+  -> below the baseline retrieval threshold? refuse before generation
   -> otherwise: model -> grounded answer + [S#] citations -> chunk IDs
 ```
 
@@ -260,34 +273,11 @@ Claude is used **only for generation** — it is not the embedding provider.
     instructions. Treat "the code refuses" as an unproven claim until a real
     support check replaces the floor. See `docs/RAG_Architecture.md` §12.
 
-## Evidence and escalation prototype (2026-12-18)
+## Evidence and escalation prototype
 
-Mengzhen's AI-01 through AI-05 work adds an 80-question synthetic benchmark
-split by visit, an audit of local model responses, a rule-based evidence
-check and an interactive mock inbox. The prototype answers with
-direct quotations from one fictional approved summary, asks clarifying
-questions or withholds unsupported answers. Urgent guidance takes priority.
-It has no connection to live patient records, delivery or monitoring.
+The [evaluation report](Evidence_and_Escalation.md#measured-results) compares the retrieval floor, saved model responses and proposed evidence checks. Use the [decision contract](Evidence_and_Escalation.md#decision-contract) to interpret synthetic demo behavior. Earlier retrieval measurements are documented in [RAG architecture](RAG_Architecture.md).
 
-The existing generator remains the comparison baseline. In 40 held-out cases
-the prototype withheld all 30 unsupported questions but also missed five of
-the ten answerable ones. The [report](./Evidence_and_Escalation.md) explains
-the limitations, routing rules and reproducible commands.
-
-## Measured status (2026-08-16)
-
-Executed against the local stack with `bge-small-en-v1.5` and
-`ollama:qwen2.5:7b-instruct`: recall@K 100%, MRR 0.731, grounding 12/12,
-**0 leaks**, and 4/4 isolation probes passed. At that measurement, the database
-suite contained 289 pgTAP assertions; after the EHR metadata foundation was
-added on 2026-08-22, the complete database suite contains 409 passing
-assertions. The optional organization address update on 2026-08-23 increased
-the complete suite to 413 passing assertions. The corpus is nine synthetic
-sources, which is enough to prove isolation and not enough to tune retrieval.
-
-------------------------------------------------------------------------
-
-# Sprint 1 Responsibilities
+# Sprint 1 responsibilities (historical)
 
 ## Backend Lead
 
@@ -337,7 +327,7 @@ sources, which is enough to prove isolation and not enough to tune retrieval.
 
 ------------------------------------------------------------------------
 
-# Current Goal
+# Long-term demo goal
 
 Deliver an end-to-end demo where:
 
