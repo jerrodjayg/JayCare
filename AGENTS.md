@@ -80,8 +80,11 @@ After finishing any significant change — new feature, non-trivial refactor, an
 - Remember this project runs a non-standard Next.js version with breaking changes from the version in training data — check `node_modules/next/dist/docs/` before relying on assumed Next.js APIs or conventions (see `AGENTS.md`).
 
 ## Git and Version Control
-- Never create commits, create or delete branches, amend history, or modify git configuration without explicit permission for that specific action.
-- **Never push to git under any circumstances — pushing is a user-only action, full stop, even if a prior push was approved.**
+- On a feature or integration branch explicitly approved by the user for the current work, agents may automatically commit the approved changes and push that branch to the approved GitHub repository after successful relevant tests and sensitive-data checks. A branch name alone does not confer approval. Honor any instruction to stop before committing or publishing.
+- Before committing, verify the checkout and stage only reviewed task files. Inspect the staged diff and all outgoing commits for secrets, patient data, sensitive artifacts and unrelated work. Complete the required independent review. If relevant tests fail, sensitive material is found or scope is uncertain, stop publication and report the blocker. Report existing unrelated failures separately.
+- Before pushing, verify the remote and destination. Use a normal push of the single approved branch to its same-named remote branch. Stop on divergence or unexpected remote changes. Report the commit, test results and verified remote tip.
+- Direct pushes to `main`, force pushes (including `--force-with-lease`), PR merges, production deployments and destructive operations each require explicit user approval for that specific action and scope. Feature-branch approval never authorizes them.
+- Creating or deleting branches, amending history, changing Git configuration, and committing or pushing outside the approved feature or integration scope also require explicit permission.
 - Suggest meaningful commit messages when asked, following the repository's existing commit style.
 - Avoid destructive git commands (`reset --hard`, `checkout --`, `clean -f`, force-push, etc.) unless explicitly instructed, and confirm scope first.
 

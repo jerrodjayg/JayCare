@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(20);
+select plan(21);
 
 select hasnt_column(
   'public',
@@ -64,11 +64,11 @@ select col_type_is(
   'text',
   'patients.communication_preference remains text'
 );
-select col_not_null(
+select col_is_null(
   'public',
   'patients',
   'communication_preference',
-  'patients.communication_preference remains NOT NULL'
+  'Imported patients can omit an unverified communication preference'
 );
 select ok(
   exists (
@@ -191,6 +191,12 @@ values
     'delivery-patient-b@jaycare.test.invalid',
     'email'
   );
+
+select throws_ok(
+  $$update public.patients set communication_preference = null
+    where id = 'a2000000-0000-0000-0000-000000000001'$$,
+  '23514', null, 'Legacy patients still require a communication preference'
+);
 
 insert into public.visits (
   id,
