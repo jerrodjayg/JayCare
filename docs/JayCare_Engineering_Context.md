@@ -25,18 +25,19 @@ These constraints guide future work. Implementing pending features still require
 
 ## Implementation checkpoints
 
-The last combined local check was on `integration/burst-2-pr-5` at `6ba4c50`. Local `main` was at `a0abaae`. Check the current checkout before relying on a feature. These results establish local behavior only.
+The latest combined local check covers Burst 3B on `feat/burst-3-canonical-identities` from `c51e0ce`. Check the current checkout before relying on a feature. These results establish local behavior only.
 
 | Milestone | Verified scope | Boundary |
 | --- | --- | --- |
 | Provider and Epic baseline, including Burst 1, `7c014f2` | Staff sign-in, sandbox SMART launch, private encounter artifacts, summary editing and approval, prompt minimization and outbound AI controls | The legacy visit dashboard and imported artifact workspace use separate data paths. |
 | Burst 2, `b027abe` | [Signed transactional import](Summary_Workspace.md#burst-2-transactional-import), organization constraint, concurrent revocation and duplicate handling | Local migration rehearsal preserved the artifact and two revisions. Live browser import through approval remains unverified. |
 | PR #5, `841d227`, integrated locally | [Synthetic evidence evaluation and mock escalation inbox](Evidence_and_Escalation.md) coexist with Burst 2. | The prototype does not gate the existing answer generator or provide a staffed queue. No patient release has been verified. |
-| Burst 3A, approved checkpoint on `feat/burst-3-canonical-identities` from `ed823d8` | [Canonical identity foundation](Epic_Database_Architecture_Review.md#burst-3a-local-schema) adds private mappings, protected canonical rows and optional artifact links. | Existing imports still create unlinked, provider-private artifacts. Direct staff queries see legacy canonical rows only. |
+| Burst 3A, approved checkpoint on `feat/burst-3-canonical-identities` from `ed823d8` | [Canonical identity foundation](Epic_Database_Architecture_Review.md#burst-3a-local-schema) adds private mappings, protected canonical rows and optional artifact links. | Pre-3B artifacts remain unlinked and private. Direct staff queries see legacy canonical rows only. |
+| Burst 3B, approved and implemented locally | [Signed canonical imports](Epic_Database_Architecture_Review.md#burst-3b-transactional-import) resolve source mappings, reuse unchanged workspaces and preserve previous approvals on change. | [Key provisioning](Summary_Workspace.md#local-key-provisioning) and a fresh pull are required for live use. No live Epic acceptance or production rollout. |
 
 ## Remaining roadmap and decisions
 
-1. **Burst 3B awaits approval.** Review the [transactional import plan](Epic_Database_Architecture_Review.md#burst-3b-transactional-import-proposal) before extending the signed RPC. Historical backfill and provider-facing identity readers remain later work. Require explicit clinical access before disclosing imported identities.
+1. **Stop before Burst 3C.** Scope and implementation require review. Historical reconciliation, bulk key migration and provider-facing identity readers remain separate decisions. Require explicit clinical access before disclosing imported identities.
 2. **Patient access and release remain pending.** Define verification, expiry, revocation, recovery, the approved revision eligible for release and recipient-scoped access tests before enabling delivery or chat. Keep provider approval and patient release separately auditable.
 3. **Evidence and escalation require a separate integration decision.** Evaluate fresh cases and safety routing, establish responsibility for follow-up, and design authorized, durable, idempotent requests before connecting real users. See [integration boundaries](Evidence_and_Escalation.md#integration-boundaries).
 4. **Sandbox acceptance and operational readiness.** Verify the complete authenticated workflow, access revocation, retention, key recovery and audit controls. Production changes require separate authorization.

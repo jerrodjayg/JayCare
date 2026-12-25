@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { randomBytes, randomUUID } from "node:crypto";
+import { signImport } from "../utils/artifacts/import-proof.ts";
 import { normalizeVisit, type VisitResources } from "../utils/epic/normalize.ts";
 import { fetchVisitResources, referencePath } from "../utils/epic/fhir.ts";
 import { loadVisit, type StoredVisitSession, type VisitStore } from "../utils/epic/visit-service-core.ts";
@@ -187,14 +189,64 @@ test("initial load is cached, explicit refresh preserves pulledAt, failed refres
   const store = memoryStore(), calls: string[] = [], fetcher = fakeEpic(calls);
   const first = await loadVisit("id", false, store, fetcher), count = calls.length;
   assert.equal(first.pulledAt, first.lastRefreshedAt);
+  const occurrence = store.value.occurrenceId;
+  assert.ok(occurrence);
   await loadVisit("id", false, store, fetcher); assert.equal(calls.length, count);
+  assert.equal(store.value.occurrenceId, occurrence);
   store.value.visit!.pulledAt = "2020-01-01T00:00:00.000Z";
   store.value.visit!.lastRefreshedAt = "2020-01-01T00:00:00.000Z";
   const refreshed = await loadVisit("id", true, store, fetcher);
+  const updated = store.value.occurrenceId;
+  assert.ok(updated && updated !== occurrence);
   assert.equal(calls.length, count * 2); assert.equal(refreshed.pulledAt, "2020-01-01T00:00:00.000Z");
   assert.notEqual(refreshed.lastRefreshedAt, refreshed.pulledAt);
   await assert.rejects(loadVisit("id", true, store, async (input, init) => String(input).includes("MedicationRequest?") ? json({}, 403) : fetcher(input, init)), /incomplete/);
   assert.deepEqual(store.value.visit, refreshed);
+  assert.equal(store.value.occurrenceId, updated);
+});
+
+test("encounter requires an explicit matching subject without conflicting patient references", async () => {
+  for (const links of [{patient:subject},{subject,patient:{reference:"Patient/other"}}]) {
+    await assert.rejects(fetchVisitResources(session(), async (input,init) =>
+      String(input).endsWith("Encounter/e1") ? json({resourceType:"Encounter",id:"e1",...links}) :
+        fakeEpic()(input,init)), /does not match/);
+  }
+});
+
+test("signed import separates identity, protected demographics and clinical content", () => {
+  const key = () => randomBytes(32).toString("hex");
+  const keys = { keyId:randomUUID(), signing:key(), artifact:key(), demographics:key(), version:"1",
+    ring:JSON.stringify({1:{lookup:key(),content:key()}}) };
+  const resources = fixture();
+  resources.medications = [{dosageInstruction:[{text:"first", timing:{repeat:{period:2,frequency:1}}},{text:"second"}]}];
+  const visit = normalizeVisit(resources,instant);
+  visit.issues = [{resource:"plans",code:"unavailable"},{resource:"orders",code:"incomplete"}];
+  const input = {actor:randomUUID(),organization:randomUUID(),connection:randomUUID(),artifact:randomUUID(),
+    occurrenceId:randomUUID(), clientId:randomUUID(), issuer:SANDBOX_ISSUER, snapshot:"synthetic",expires:1,visit};
+  const proof = (changes:Partial<Parameters<typeof signImport>[0]> = {}) => JSON.parse(signImport({...input,...changes},keys).p_payload);
+  const original = proof(), v = original.versions[1];
+  assert.equal(original.date,"2026-09-18");
+  assert.ok(!JSON.stringify(original).includes(visit.patient.name));
+  const config = {clientId:"jaycare-demographics",clientSecret:keys.demographics,redirectUri:"patient:v1"};
+  const aad = JSON.stringify([input.organization,original.patientId,1]);
+  assert.deepEqual(decryptSession(original.encrypted,aad,config),{name:visit.patient.name});
+  assert.throws(()=>decryptSession(original.encrypted,aad+"x",config));
+  for (const date of ["2026-03","2026-02-30"," / 2026-03-01"]) {
+    assert.equal(proof({visit:{...visit,encounter:{...visit.encounter,date}}}).date,null);
+  }
+  resources.medications = [{dosageInstruction:[{timing:{repeat:{frequency:1,period:2}},text:"first"},{text:"second"}]}];
+  const refresh = normalizeVisit(resources,"later",undefined,[...visit.issues].reverse());
+  assert.ok(proof({visit:refresh}).versions[1].content === v.content);
+  assert.ok(proof({visit:{...visit,issues:[]}}).versions[1].content !== v.content);
+  assert.ok(proof({visit:{...visit,medications:[...visit.medications].reverse()}}).versions[1].content !== v.content);
+  assert.ok(proof({connection:randomUUID()}).versions[1].patient !== v.patient);
+  assert.ok(proof({organization:randomUUID()}).versions[1].encounter !== v.encounter);
+  assert.ok(proof({connection:input.connection.toUpperCase()}).versions[1].patient === v.patient);
+  assert.throws(()=>proof({connection:input.connection.replaceAll("-","")}));
+  assert.throws(()=>proof({occurrenceId:undefined}));
+  assert.throws(()=>proof({clientId:"x".repeat(1025)}));
+  assert.throws(()=>signImport(input,{...keys,signing:keys.artifact}));
+  assert.throws(()=>signImport(input,{...keys,ring:"malformed"}),/^Error: Epic import unavailable$/);
 });
 
 test("concurrent initial loads do not duplicate Epic calls", async () => {

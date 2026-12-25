@@ -1,6 +1,11 @@
 import type { JayCareVisit, Measurement, VisitIssue } from "./visit-types.ts";
 
 export type FhirResource = Record<string, unknown>;
+// Property order is transport detail. Preserve all array ordering and scalar values.
+export function stableJson(input: unknown) {
+  return JSON.stringify(input, (_, value) => value && typeof value === "object" && !Array.isArray(value)
+    ? Object.fromEntries(Object.keys(value).sort().map(k => [k, value[k]])) : value);
+}
 export const obj = (v: unknown): FhirResource => v && typeof v === "object" && !Array.isArray(v) ? v as FhirResource : {};
 export const list = (v: unknown): FhirResource[] => Array.isArray(v) ? v.map(obj) : [];
 export const str = (v: unknown): string | undefined => typeof v === "string" && v.length ? v : undefined;
@@ -33,7 +38,7 @@ function value(r: FhirResource): Pick<Measurement, "value" | "unit"> {
   }
   return { value: concept(r.valueCodeableConcept) ?? range(r.valueRange) ??
     (r.valueRatio ? `${quantity(obj(r.valueRatio).numerator) ?? "?"} / ${quantity(obj(r.valueRatio).denominator) ?? "?"}` : undefined) ??
-    period(r.valuePeriod) ?? (r.valueSampledData ? JSON.stringify(r.valueSampledData) : undefined) ??
+    period(r.valuePeriod) ?? (r.valueSampledData ? stableJson(r.valueSampledData) : undefined) ??
     (r.dataAbsentReason ? `dataAbsentReason: ${concept(r.dataAbsentReason) ?? "unspecified"}` : undefined) };
 }
 function measurements(r: FhirResource): Measurement[] {
@@ -67,10 +72,10 @@ export function normalizeVisit(data: VisitResources, now: string, pulledAt = now
       const dosages = list(r.dosageInstruction);
       return (dosages.length ? dosages : [{}]).map(d => ({ id: str(r.id), name, status: str(r.status), instructions: str(d.text),
         // Preserve PRN qualifiers, infusion rates, sequencing and bounds alongside display fields.
-        dosageDetails: Object.keys(d).length ? JSON.stringify(d) : undefined, authoredOn: str(r.authoredOn),
+        dosageDetails: Object.keys(d).length ? stableJson(d) : undefined, authoredOn: str(r.authoredOn),
         dose: join(list(d.doseAndRate).map(x => quantity(x.doseQuantity) ?? range(x.doseRange))),
         // Keep structured timing losslessly when Epic supplies no display. Never infer BID/QD etc.
-        frequency: concept(obj(d.timing).code) ?? (d.timing ? JSON.stringify(d.timing) : undefined),
+        frequency: concept(obj(d.timing).code) ?? (d.timing ? stableJson(d.timing) : undefined),
         route: concept(d.route) }));
     }),
     allergies: data.allergies.map(r => ({ id: str(r.id), substance: concept(r.code) ?? "Not provided",

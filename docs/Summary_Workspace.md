@@ -2,11 +2,24 @@
 
 Implemented November 23, 2026. This is a sandbox workflow, not production clinical deployment readiness.
 
+## Burst 3B canonical imports
+
+The [approved transaction](Epic_Database_Architecture_Review.md#burst-3b-transactional-import) uses `import_epic_artifact_v2` with the authorization and signing-key setup below. The encrypted session retains a random occurrence ID for each successful pull. Refresh pre-upgrade sessions or relaunch before importing. Each retry gets a fresh signed request. The server signs the exact bounded JSON envelope, including demographic ciphertext and a snapshot hash. The database rejects v1 callers and any missing or mismatched key policy. Legacy workspaces remain readable under their original policies.
+
+### Local key provisioning
+
+Use a secret manager and protected administrator connection as described below. The example environment leaves every new setting blank. Tests generate ephemeral keys and remove only their own fixtures. Local validation does not provision lasting keys.
+
+- Set `EPIC_DEMOGRAPHICS_KEY` to a dedicated random 32-byte hex key and `EPIC_DEMOGRAPHICS_VERSION` to its positive decimal version. Archive each version securely for recovery. AES-GCM binds ciphertext to the organization, candidate patient UUID and version. Existing demographics remain unchanged.
+- Set server-only `EPIC_IMPORT_DIGEST_KEYS` to a JSON object indexed by one or two positive decimal versions (up to nine digits, no leading zero). Each value has separate `lookup` and `content` fields, each a fresh random 32-byte hex key. Keep all keys distinct from each other and from signing and artifact encryption. Never publish the ring or use a public environment variable.
+- For the verified source, provision one row in `private.import_key_policy` with its organization and connection IDs. The `fingerprints` object maps each version string to the lowercase SHA-256 hex of UTF-8 compact JSON for the array `["jaycare.import", versionString, lowercaseLookupHex, lowercaseContentHex]`. Derive these locally from trusted key material. Keep keys out of SQL, logs and diagnostics. The highest active version is used for writes.
+- Coordinate the policy and server cutover during a write pause. Add a higher version alongside the old pair. Both versions must match before any import or replay. Matching mappings and matching ledger entries migrate in place. Verify every remaining historical digest under controlled maintenance before removing the old pair. The guard blocks retirement while old rows remain. A bulk migration or backfill requires separate review. To suspend imports, revoke authenticated execute on v2 and retain all data and keys. Leave v1 disabled.
+
 ## Burst 2 transactional import
 
-The import action reads the encrypted Epic session using its HttpOnly cookie. The server checks the session's original provider, organization, connection, patient and encounter against the authenticated user and snapshot. It encrypts the snapshot and submits a signed request using the provider's authenticated Supabase client. The database derives the owner from `auth.uid()`. The signature binds the owner, organization, connection, candidate artifact ID, existing duplicate key, client, canonical sandbox issuer, ciphertext digest, expiry and signing-key ID. Requests expire within 60 seconds and at or before Epic session expiry. The ciphertext limit per new import is 16 MiB. Oversize imports fail in full.
+The import action reads the encrypted Epic session using its HttpOnly cookie. The server checks the session's original provider, organization, connection, patient and encounter against the authenticated user and snapshot. It encrypts the snapshot and submits a signed request using the provider's authenticated Supabase client. The database derives the owner from `auth.uid()`. The signature binds the owner, organization, connection, candidate artifact ID, occurrence and versioned evidence fields, client, canonical sandbox issuer, ciphertext digest, expiry and signing-key ID. Requests expire within 60 seconds and at or before Epic session expiry. The ciphertext limit per new import is 16 MiB. Oversize imports fail in full.
 
-Postgres locks the connection, registration and membership rows in that order with `FOR SHARE`, validates current approval and the `admin` or `member` membership, then inserts or returns the authorized duplicate. An import ordered before revocation may finish. Revocation ordered first denies both fresh and duplicate requests. A final expiry check rolls back an import that waited too long. A validated composite foreign key enforces connection/organization equality, including for privileged maintenance. Direct service-role artifact inserts are revoked. Existing owner-only reads, revision history, onboarding and duplicate keys continue to use the baseline model.
+Postgres locks the connection, registration and membership rows in that order with `FOR SHARE`, validates current approval and the `admin` or `member` membership, then inserts or returns the authorized duplicate. An import ordered before revocation may finish. Revocation ordered first denies both fresh and duplicate requests. A final expiry check rolls back an import that waited too long. A validated composite foreign key enforces connection/organization equality, including for privileged maintenance. Direct service-role artifact inserts are revoked. Existing owner-only reads, revision history, and onboarding continue to use the baseline model.
 
 ### Local signing-key setup and rotation
 
@@ -32,9 +45,9 @@ Artifacts are private to the importing provider. Membership alone, organization 
 
 ## Artifact data and lifecycle
 
-`visit_artifacts` holds immutable, encrypted normalized `JayCareVisit` snapshots, organization/connection/owner references, a hashed duplicate key, encrypted current summary, revision and approval metadata. Artifacts do not create or merge rows in the existing patients/visits tables. Only encounter-scoped snapshots can be imported; no historical encounter is guessed for patient-only launches.
+`visit_artifacts` holds immutable encrypted snapshots, canonical links for v2 imports, ownership, the occurrence-based import key, encrypted current summary, revision and approval metadata. Only encounter-scoped pulls qualify. Imported identities remain hidden from general staff queries.
 
-The duplicate key covers patient ID, encounter ID and snapshot refresh timestamp within owner and connection. Repeating the same import opens the same artifact. A refreshed snapshot creates a new artifact version; the older artifact and summary remain tied to the older evidence. Versions are separate list entries, not a longitudinal patient record or version-comparison UI.
+Each occurrence resolves to its original artifact. A new pull with unchanged normalized content returns the latest artifact for that owner and visit. Changed evidence creates a separate unapproved workspace, including a change back to earlier evidence. Historical summaries stay with their original artifacts. The private ledger stores keyed digests and references without copying summary content.
 
 Snapshots and summaries use AES-256-GCM with separate authenticated context labels. `ARTIFACT_ENCRYPTION_KEY` is a separate server-only random 32-byte key represented as 64 hex characters. Back it up securely; rotation without a migration makes old artifacts unreadable. Ciphertexts are stored in Postgres; tokens and credentials never enter artifacts. There is no automatic retention/deletion policy yet. Define retention, key management and operational access policies before real PHI deployment.
 

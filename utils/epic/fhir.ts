@@ -87,7 +87,11 @@ export async function fetchVisitResources(session: EpicSession, fetcher: typeof 
   let encounter: FhirResource | undefined;
   if (session.encounterId) {
     encounter = await read(`Encounter/${session.encounterId}`);
-    if (!belongs(encounter)) throw new EpicError("Epic encounter does not match the launched patient.", 502);
+    const expected = `Patient/${session.patientId}`;
+    if (referencePath(obj(encounter.subject).reference, session.issuer) !== expected ||
+        (encounter.patient !== undefined && referencePath(obj(encounter.patient).reference, session.issuer) !== expected)) {
+      throw new EpicError("Epic encounter does not match the launched patient.", 502);
+    }
   } else issue("Encounter", "missing-encounter");
   const data: VisitResources = { patient, encounter, reasons: [], diagnoses: [], medications: [], allergies: [], vitals: [], reports: [],
     resultObservations: [], procedures: [], plans: [], orders: [] };

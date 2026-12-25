@@ -1,5 +1,5 @@
 import "server-only";
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { requireEpicAccess, sameBinding } from "@/utils/epic/access";
 import { encryptSession, decryptSession } from "@/utils/epic/session-crypto";
@@ -20,10 +20,10 @@ export function artifactWriter() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 export async function importArtifact(sessionId: string) {
-  const { visit, session } = await getBoundImportVisit(sessionId);
+  const { visit, session, occurrenceId } = await getBoundImportVisit(sessionId);
   const { binding, client } = await requireEpicAccess();
   if (!sameBinding(session.binding, binding) || visit.dataScope !== "encounter" ||
-      !visit.encounter.id || visit.encounter.id !== session.encounterId || visit.patient.id !== session.patientId) {
+      !occurrenceId || !visit.patient.id || !visit.encounter.id || visit.encounter.id !== session.encounterId || visit.patient.id !== session.patientId) {
     throw new Error("Encounter import unavailable");
   }
   const id = randomUUID();
@@ -31,10 +31,14 @@ export async function importArtifact(sessionId: string) {
   const request = signImport({
     actor: binding.userId, organization: binding.organizationId, connection: binding.connectionId,
     artifact: id, clientId: getConfig().clientId, issuer: session.issuer,
-    importKey: createHash("sha256").update(JSON.stringify([visit.patient.id, visit.encounter.id, visit.lastRefreshedAt])).digest("hex"),
+    occurrenceId, visit,
     snapshot, expires: Math.min(Math.floor(Date.now() / 1000) + 60, Math.floor(session.expiresAt / 1000)),
-  }, process.env.EPIC_IMPORT_KEY_ID, process.env.EPIC_IMPORT_SIGNING_KEY);
-  const { data, error } = await client.rpc("import_epic_artifact", request);
+  }, {
+    keyId: process.env.EPIC_IMPORT_KEY_ID, signing: process.env.EPIC_IMPORT_SIGNING_KEY,
+    artifact: process.env.ARTIFACT_ENCRYPTION_KEY, ring: process.env.EPIC_IMPORT_DIGEST_KEYS,
+    demographics: process.env.EPIC_DEMOGRAPHICS_KEY, version: process.env.EPIC_DEMOGRAPHICS_VERSION,
+  });
+  const { data, error } = await client.rpc("import_epic_artifact_v2", request);
   if (error || typeof data !== "string") throw new Error("Artifact could not be saved");
   return data;
 }
