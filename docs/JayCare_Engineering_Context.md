@@ -37,7 +37,7 @@ The latest combined local check covers Burst 3B on `feat/burst-3-canonical-ident
 
 ## Remaining roadmap and decisions
 
-1. **Stop before Burst 3C.** Scope and implementation require review. Historical reconciliation, bulk key migration and provider-facing identity readers remain separate decisions. Require explicit clinical access before disclosing imported identities.
+1. **Defer Burst 3C historical backfill for the MVP.** Preserve existing artifacts, revisions, approvals and legacy summaries in place. Use Burst 3B for fresh authorized imports. Reopen reconciliation only if a specific historical workspace needs a canonical link and its source and identity can be verified. Bulk key migration and provider-facing identity readers remain separate decisions. Require explicit clinical access before disclosing imported identities. See the [local inventory and sandbox acceptance record](Summary_Workspace.md#mvp-backfill-decision-and-sandbox-acceptance).
 2. **Patient access and release remain pending.** Define verification, expiry, revocation, recovery, the approved revision eligible for release and recipient-scoped access tests before enabling delivery or chat. Keep provider approval and patient release separately auditable.
 3. **Evidence and escalation require a separate integration decision.** Evaluate fresh cases and safety routing, establish responsibility for follow-up, and design authorized, durable, idempotent requests before connecting real users. See [integration boundaries](Evidence_and_Escalation.md#integration-boundaries).
 4. **Sandbox acceptance and operational readiness.** Verify the complete authenticated workflow, access revocation, retention, key recovery and audit controls. Production changes require separate authorization.

@@ -15,6 +15,26 @@ Use a secret manager and protected administrator connection as described below. 
 - For the verified source, provision one row in `private.import_key_policy` with its organization and connection IDs. The `fingerprints` object maps each version string to the lowercase SHA-256 hex of UTF-8 compact JSON for the array `["jaycare.import", versionString, lowercaseLookupHex, lowercaseContentHex]`. Derive these locally from trusted key material. Keep keys out of SQL, logs and diagnostics. The highest active version is used for writes.
 - Coordinate the policy and server cutover during a write pause. Add a higher version alongside the old pair. Both versions must match before any import or replay. Matching mappings and matching ledger entries migrate in place. Verify every remaining historical digest under controlled maintenance before removing the old pair. The guard blocks retirement while old rows remain. A bulk migration or backfill requires separate review. To suspend imports, revoke authenticated execute on v2 and retain all data and keys. Leave v1 disabled.
 
+## MVP backfill decision and sandbox acceptance
+
+The MVP defers historical backfill. The local inventory at the Burst 3B checkpoint (`3274f94`) found zero artifacts, zero artifact revisions, and zero partially linked or unlinked artifacts. The single legacy summary matched the synthetic seed on organization, patient, visit, delivery channel and content after newline normalization. The earlier upgrade rehearsal used one seeded artifact with two revisions. Its counts describe the rehearsal. This inventory covers the local database only.
+
+Keep existing records in place. A fresh authorized pull uses the Burst 3B writer. The original workspace remains the record of the provider's edits and approval. Reopen backfill only if an identified historical workspace needs a canonical link. Any future proposal must verify the organization, source, patient and encounter unambiguously and demonstrate preservation of ownership, evidence, summary content, revision history and approval metadata before a write.
+
+### Synthetic sandbox acceptance at the local checkpoint
+
+Use a dedicated local organization and verified Epic non-production registration. Check the application process targets loopback Supabase before starting a SMART launch. Use only Epic-designated synthetic patients and a specifically approved generation destination. Record counts and outcomes without identifiers, clinical content or launch parameters.
+
+| Scenario | Live result | Evidence needed to pass |
+| --- | --- | --- |
+| Launch and import | Pending Epic registration and fresh launch | Sign in from a signed-out launch. Import one encounter into a workspace with complete canonical links. A separate patient-only launch creates no artifact. |
+| Review and approve | Pending encounter and approved model | Generate, edit, save, reload, approve and reopen. Verify exact edit persistence, draft and approved history, stale-save rejection and preservation of the legacy summary. |
+| Repeat import | Pending encounter | Replay the same pull, then refresh and import unchanged evidence. Both resolve to the same owner's workspace with its approval and revision count intact. |
+| Changed evidence | Pending a controlled second evidence version for the same synthetic encounter | A fresh pull creates an unapproved workspace on the same canonical visit and preserves the earlier approved revision. Record any sandbox fixture limitation explicitly. |
+| Privacy and revocation | Both local staff accounts verified. Epic imports and revocation pending. | A peer cannot read the first workspace and receives a separate workspace on the same canonical visit. Disabling the test connection denies subsequent reads, saves and imports. Verify approval creates no release or retrieval copy. |
+
+Local preflight generated five independent keys, verified decryption under the same Windows account and checked the signing-key copy in local Vault. Both synthetic staff accounts signed in through loopback and have distinct memberships in the dedicated local organization. The dedicated connection and its digest policy await verification of the non-production Epic registration. The loopback generation service was unavailable and model approval is pending. The Epic suite passed 29 tests, the artifact suite passed six, and all 16 synthetic transaction scenarios passed. Live browser acceptance remains open.
+
 ## Burst 2 transactional import
 
 The import action reads the encrypted Epic session using its HttpOnly cookie. The server checks the session's original provider, organization, connection, patient and encounter against the authenticated user and snapshot. It encrypts the snapshot and submits a signed request using the provider's authenticated Supabase client. The database derives the owner from `auth.uid()`. The signature binds the owner, organization, connection, candidate artifact ID, occurrence and versioned evidence fields, client, canonical sandbox issuer, ciphertext digest, expiry and signing-key ID. Requests expire within 60 seconds and at or before Epic session expiry. The ciphertext limit per new import is 16 MiB. Oversize imports fail in full.
