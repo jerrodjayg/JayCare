@@ -27,7 +27,7 @@ Use a dedicated local organization and verified Epic non-production registration
 
 | Scenario | Live result | Evidence needed to pass |
 | --- | --- | --- |
-| Launch and import | Pending Epic registration and fresh launch | Sign in from a signed-out launch. Import one encounter into a workspace with complete canonical links. A separate patient-only launch creates no artifact. |
+| Launch and import | Local connection provisioned. Fresh Epic launch pending. | Sign in from a signed-out launch. Import one encounter into a workspace with complete canonical links. A separate patient-only launch creates no artifact. |
 | Review and approve | Loopback model approved. Live encounter and provider review pending. | Generate, edit, save, reload, approve and reopen. Verify exact edit persistence, draft and approved history, stale-save rejection and preservation of the legacy summary. |
 | Repeat import | Pending encounter | Replay the same pull, then refresh and import unchanged evidence. Both resolve to the same owner's workspace with its approval and revision count intact. |
 | Changed evidence | Pending a controlled second evidence version for the same synthetic encounter | A fresh pull creates an unapproved workspace on the same canonical visit and preserves the earlier approved revision. Record any sandbox fixture limitation explicitly. |
@@ -35,7 +35,9 @@ Use a dedicated local organization and verified Epic non-production registration
 
 Local preflight generated five independent keys, verified decryption under the same Windows account and checked the signing-key copy in local Vault. Both synthetic staff accounts signed in through loopback and have distinct memberships in the dedicated local organization. The original legacy summary still matched its synthetic seed after provisioning and transaction tests.
 
-Epic's public sandbox SMART discovery endpoint responded. The expected callback is `http://localhost:3000/ehr/callback`. Confirm it against the non-production registration and verify the dedicated test organization's authorization when the owner supplies the credentials privately. Creating the connection and its digest policy depends on those checks.
+Epic's public sandbox SMART discovery endpoint responded. After owner confirmation and private credential handoff, the dedicated local organization received an active sandbox connection and a source-specific digest policy in one transaction. The isolated runtime uses `http://localhost:3000/ehr/callback`, loopback Supabase and the approved model. Both synthetic staff accounts authenticated and reached the import form. A fresh Epic launch must still verify that Epic accepts the redirect and supplies encounter context.
+
+Direct signed-out access to `/ehr/import` previously returned HTTP 500. The page now redirects a missing staff session to ordinary login. A signed-out SMART launch retains its separate Epic continuation. Loopback HTTP checks verified both redirects and both staff accounts' authorized access to the form. These checks created no artifact. All 35 Epic and artifact regression tests, TypeScript and targeted lint passed. Independent correctness and privacy reviews cleared the change.
 
 For synthetic acceptance, the owner approved Ollama at `http://127.0.0.1:11434/api/chat` with model `qwen2.5:7b-instruct`. This approval applies only to that destination and this exercise. The dedicated local model service binds to loopback. Initial generation attempts failed during startup, including one that reached the application's 60-second limit. After an empty request preloaded the model, an in-memory synthetic encounter passed through the application's prompt builder, generation adapter and six-section summary validator. Preload before the browser run. Provider review, save and approval still require the live exercise.
 
